@@ -517,7 +517,8 @@
       ghPendingHtml: '',
       ghPendingSha: '',
       docLibrary: [],
-      activeDocId: null
+      activeDocId: null,
+      pdfPageImages: []
     };
 
     try {
@@ -732,6 +733,13 @@
       const lines = processed.split('\n');
       let html = '', inList = false;
       for (const line of lines) {
+        if (/^\s*\|[-:\s|]+\|\s*$/.test(line)) continue;
+        if (/^\s*\|.+\|\s*$/.test(line)) {
+          if (inList) { html += '</ul>'; inList = false; }
+          const cells = line.split('|').slice(1, -1).map(c => c.trim());
+          html += `<div class="text-[11px] font-mono-tech bg-black/40 border border-white/10 rounded-lg px-2 py-1 my-0.5">${cells.join(' • ')}</div>`;
+          continue;
+        }
         const h = line.match(/^\s*#{1,3}\s+(.*)$/);
         if (h) {
           if (inList) { html += '</ul>'; inList = false; }
@@ -1344,11 +1352,14 @@
         sourceName = 'Document Library';
       }
       if (!docText) return false;
-      const excerpts = extractRelevantDocChunks(docText, userPrompt, 2600);
+      const excerpts = extractRelevantDocChunks(docText, userPrompt, 2400)
+        .replace(/The reproduction, distribution[\s\S]*?vorbehalten\./gi, '')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
       const header = prefixNote || `📴 **Offline PDF Answer** (${sourceName}):`;
-      const reply = `${header}\n\n${excerpts.slice(0, 1800)}${excerpts.length > 1800 ? '...' : ''}`;
+      const reply = `${header}\n\n${excerpts.slice(0, 1600)}${excerpts.length > 1600 ? '...' : ''}`;
       addMessage('assistant', reply);
-      speak(reply.slice(0, 500));
+      speak(reply.slice(0, 450));
       return true;
     }
 
@@ -1398,17 +1409,11 @@
 
       const picked = [];
       let totalLen = 0;
-      // Always include brief cover context first
-      const cover = chunks[0].slice(0, 1200);
-      picked.push({ idx: -1, text: cover });
-      totalLen += cover.length;
-
       for (const item of top) {
-        if (item.idx === 0 && item.text.length <= 1200) continue;
         if (totalLen + item.text.length + 6 > maxChars) continue;
         picked.push(item);
         totalLen += item.text.length + 6;
-        if (picked.length >= 14) break;
+        if (picked.length >= 10) break;
       }
 
       picked.sort((a, b) => a.idx - b.idx);
@@ -1802,7 +1807,7 @@
       let contextPrefix = `You are Saarathi (सारथि), a bilingual AI assistant. Current local date and time: ${nowStr}.${webHint} ${personaText}${customSys} ${langInstruction}${memBlock}If the user shares a new enduring preference, name, or rule, append [LEARN: short fact] at the end. You can also modify your own settings live when asked by appending [ACTION: key=value] at the end (keys: lang=hi|en, web=on|off, autofree=on|off, persona=assistant|teacher|coder|summarizer|writer, temp=0.0..1.5, model=gemini-3.5-flash-lite|gemini-3.8-flash, sysprompt=new rule, newchat=1, lock=1, build=feature name, ghupdate=1, ghsync=1).\n`;
       const liveData = await fetchLiveWebContext(userPrompt);
       if (liveData) contextPrefix += liveData;
-      if (docText) contextPrefix += `\nRelevant document excerpts (from ${docText.split(/\s+/).length} words total):\n"""\n${extractRelevantDocChunks(docText, userPrompt, 18000)}\n"""\n`;
+      if (docText) contextPrefix += `\nWhen explaining technical manuals or circuit diagrams, structure the answer clearly with numbered sections, a clean terminal/pin summary, and practical troubleshooting steps—never dump raw OCR text.\nRelevant document excerpts (from ${docText.split(/\s+/).length} words total):\n"""\n${extractRelevantDocChunks(docText, userPrompt, 18000)}\n"""\n`;
       parts.push({ text: contextPrefix + '\nUser: ' + userPrompt });
 
       if (state.mediaInfo && state.mediaInfo.type === 'photo' && state.mediaInfo.base64) {
@@ -1810,6 +1815,11 @@
       } else if (state.mediaInfo && state.mediaInfo.type === 'video') {
         const f = captureVideoFrame();
         if (f) parts.push({ inline_data: { mime_type: 'image/jpeg', data: f } });
+      }
+      if (docText && state.pdfPageImages && state.pdfPageImages.length > 0) {
+        state.pdfPageImages.slice(0, 4).forEach(pImg => {
+          parts.push({ inline_data: { mime_type: 'image/jpeg', data: pImg.base64 } });
+        });
       }
 
       const session = getActiveSession();
@@ -1827,11 +1837,14 @@
         // Pass 1: Try all models WITH web search if enabled
         for (const mdl of candidates) {
           const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mdl)}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
-          try {
-            res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-          } catch (netErr) {
-            await new Promise(r => setTimeout(r, 600));
-            res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+          for (let attempt = 0; attempt < 2; attempt++) {
+            try {
+              res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+              break;
+            } catch (netErr) {
+              if (attempt === 1) throw netErr;
+              await new Promise(r => setTimeout(r, 900));
+            }
           }
           data = await res.json();
           if (res.ok) break;
@@ -1962,9 +1975,24 @@
       try {
         const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
         let fullText = '';
+        state.pdfPageImages = [];
         for (let i = 1; i <= pdf.numPages; i++) {
-          const content = await (await pdf.getPage(i)).getTextContent();
-          fullText += `[Page ${i}]\n${content.items.map(it => it.str).join(' ')}\n\n`;
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          const pageText = content.items.map(it => it.str).join(' ').trim();
+          fullText += `[Page ${i}]\n${pageText}\n\n`;
+          // Capture visual snapshot for diagram/scanned pages (low text or <= 15 pages)
+          if (state.pdfPageImages.length < 4 && (pageText.length < 280 || (pdf.numPages <= 15 && i >= 6 && i <= 9))) {
+            try {
+              const vp = page.getViewport({ scale: 1.5 });
+              const c = document.createElement('canvas');
+              const ratio = Math.min(1, 1100 / vp.width);
+              c.width = Math.round(vp.width * ratio);
+              c.height = Math.round(vp.height * ratio);
+              await page.render({ canvasContext: c.getContext('2d'), viewport: page.getViewport({ scale: 1.5 * ratio }) }).promise;
+              state.pdfPageImages.push({ page: i, base64: c.toDataURL('image/jpeg', 0.78).split(',')[1] });
+            } catch (_) {}
+          }
         }
         el.docInput.value = fullText.trim(); updateDocStats();
         saveCurrentDocToLibrary(file.name);
