@@ -298,7 +298,10 @@
       <section id="panelDocs" class="hidden lg:flex lg:col-span-4 hud-card p-3.5 flex-col gap-2.5 min-h-0">
         <div class="flex items-center justify-between">
           <span id="docTitleLabel" class="font-mono-tech text-xs text-cyan-300 uppercase">Docs &amp; Media</span>
-          <button id="btnLoadSample" type="button" class="text-[11px] font-mono-tech px-2.5 py-1 rounded-full bg-black text-zinc-300 border border-zinc-700">Sample</button>
+          <div class="flex items-center gap-1.5">
+            <button id="btnSaveDocToLib" type="button" class="text-[11px] font-mono-tech px-2.5 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">💾 Save</button>
+            <button id="btnLoadSample" type="button" class="text-[11px] font-mono-tech px-2.5 py-1 rounded-full bg-black text-zinc-300 border border-zinc-700">Sample</button>
+          </div>
         </div>
 
         <div class="grid grid-cols-4 gap-1.5">
@@ -322,6 +325,14 @@
           </div>
           <img id="photoPreview" alt="Uploaded photo preview" class="hidden max-w-full max-h-32 object-contain rounded-lg mx-auto" />
           <video id="videoPreview" controls class="hidden w-full max-h-32 rounded-lg bg-black"></video>
+        </div>
+
+                <div id="docLibraryBox" class="rounded-xl bg-black/60 border border-zinc-800 p-2 flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono-tech text-[10px] text-cyan-300 uppercase">📚 Library (<span id="docLibCount">0</span>)</span>
+            <input id="docLibSearch" type="text" class="w-28 bg-zinc-950 border border-zinc-800 focus:border-cyan-400 focus:outline-none rounded-full px-2 py-0.5 text-[10px] text-white" placeholder="Filter..." />
+          </div>
+          <div id="docLibraryList" class="flex flex-wrap gap-1.5 max-h-20 overflow-y-auto"></div>
         </div>
 
         <textarea id="docInput" rows="4" class="w-full flex-1 rounded-xl bg-black/80 border border-zinc-800 focus:border-cyan-400 focus:outline-none p-3 text-xs sm:text-sm text-zinc-200 placeholder-zinc-600 resize-none" placeholder="Paste text or upload PDF/Photo above..."></textarea>
@@ -471,7 +482,9 @@
       ghToken: '',
       ghLastSha: '',
       ghPendingHtml: '',
-      ghPendingSha: ''
+      ghPendingSha: '',
+      docLibrary: [],
+      activeDocId: null
     };
 
     try {
@@ -496,6 +509,8 @@
       state.ghPath = localStorage.getItem('saarathi_gh_path') || 'index.html';
       state.ghToken = localStorage.getItem('saarathi_gh_token') || '';
       state.ghLastSha = localStorage.getItem('saarathi_gh_sha') || '';
+      const savedDocs = localStorage.getItem('saarathi_doc_library');
+      if (savedDocs) state.docLibrary = JSON.parse(savedDocs);
     } catch (_) {}
 
     const i18n = {
@@ -565,6 +580,10 @@
       btnGhUpdate: document.getElementById('btnGhUpdate'),
       btnGhPush: document.getElementById('btnGhPush'),
       ghStatusText: document.getElementById('ghStatusText'),
+      btnSaveDocToLib: document.getElementById('btnSaveDocToLib'),
+      docLibCount: document.getElementById('docLibCount'),
+      docLibSearch: document.getElementById('docLibSearch'),
+      docLibraryList: document.getElementById('docLibraryList'),
       apiKeyBar: document.getElementById('apiKeyBar'),
       apiKeyInput: document.getElementById('apiKeyInput'),
       modelSelect: document.getElementById('modelSelect'),
@@ -1172,8 +1191,12 @@
         checkGithubUpdate(true);
       } else if (k === 'ghapply') {
         applyGithubUpdate();
-      } else if (k === 'ghpush') {
+      } else if (k === 'ghpush' || k === 'ghsync') {
         pushGithubUpdate();
+      } else if (k === 'ghupdate') {
+        oneTapGithubUpdate();
+      } else if (k === 'savedoc') {
+        saveCurrentDocToLibrary(v === '1' ? '' : v);
       }
       showStatus(`⚡ Self-Updated: ${k} = ${v}`);
     }
@@ -1227,6 +1250,75 @@
       } finally {
         el.btnLoadWebLLM.disabled = false;
       }
+    }
+
+    // --- Document Library ---
+    function saveDocLibraryStorage() {
+      try { localStorage.setItem('saarathi_doc_library', JSON.stringify(state.docLibrary.slice(0, 25))); } catch (_) {}
+    }
+
+    function saveCurrentDocToLibrary(customTitle = '') {
+      const content = el.docInput.value.trim();
+      if (!content) { showStatus('Paste or upload a document first.', 'error'); return null; }
+      const firstLine = content.split(/\n/)[0].replace(/[#*`\[\]]/g, '').trim().slice(0, 26);
+      const title = (customTitle || firstLine || `Doc ${state.docLibrary.length + 1}`).trim();
+      const words = content.split(/\s+/).length;
+      const existing = state.docLibrary.find(d => d.title.toLowerCase() === title.toLowerCase());
+      if (existing) {
+        existing.content = content;
+        existing.wordCount = words;
+        existing.updatedAt = Date.now();
+        state.activeDocId = existing.id;
+      } else {
+        const doc = { id: 'doc-' + Date.now(), title, content, wordCount: words, updatedAt: Date.now() };
+        state.docLibrary.unshift(doc);
+        state.activeDocId = doc.id;
+      }
+      saveDocLibraryStorage();
+      renderDocLibrary();
+      showStatus(`📚 Saved "${title}" to Library!`);
+      return title;
+    }
+
+    function loadDocFromLibrary(docId) {
+      const doc = state.docLibrary.find(d => d.id === docId);
+      if (!doc) return;
+      state.activeDocId = doc.id;
+      el.docInput.value = doc.content;
+      updateDocStats();
+      renderDocLibrary();
+      showStatus(`📄 Loaded "${doc.title}"`);
+    }
+
+    function renderDocLibrary() {
+      if (!el.docLibraryList) return;
+      const q = (el.docLibSearch ? el.docLibSearch.value : '').trim().toLowerCase();
+      el.docLibCount.textContent = String(state.docLibrary.length);
+      el.docLibraryList.innerHTML = '';
+      const filtered = q ? state.docLibrary.filter(d => d.title.toLowerCase().includes(q) || d.content.toLowerCase().includes(q)) : state.docLibrary;
+      if (filtered.length === 0) {
+        el.docLibraryList.innerHTML = '<span class="font-mono-tech text-[10px] text-zinc-500">No saved docs yet. Upload or tap Save.</span>';
+        return;
+      }
+      filtered.forEach(doc => {
+        const active = doc.id === state.activeDocId;
+        const wrap = document.createElement('span');
+        wrap.className = 'inline-flex items-center gap-1 text-[10px] font-mono-tech px-2 py-0.5 rounded-full border cursor-pointer ' +
+          (active ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400' : 'bg-zinc-950 text-zinc-300 border-zinc-700');
+        const lbl = document.createElement('span');
+        lbl.textContent = `📄 ${doc.title} (${doc.wordCount}w)`;
+        lbl.addEventListener('click', () => loadDocFromLibrary(doc.id));
+        const del = document.createElement('button');
+        del.type = 'button'; del.className = 'text-red-400 font-bold ml-0.5'; del.textContent = '×';
+        del.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.docLibrary = state.docLibrary.filter(d => d.id !== doc.id);
+          if (state.activeDocId === doc.id) state.activeDocId = null;
+          saveDocLibraryStorage(); renderDocLibrary();
+        });
+        wrap.appendChild(lbl); wrap.appendChild(del);
+        el.docLibraryList.appendChild(wrap);
+      });
     }
 
     // --- GitHub Self-Update Engine ---
@@ -1416,7 +1508,7 @@
       const memBlock = state.memories.length > 0 ? '\nLearned preferences:\n- ' + state.memories.map(m => m.text).join('\n- ') + '\n' : '';
       const liveData = await fetchLiveWebContext(userPrompt);
 
-      const sysMsg = `You are Saarathi (सारथि). Current time: ${nowStr}. ${personaText}${customSys} ${langInstruction}${memBlock}${liveData} IMPORTANT: You ARE the Saarathi app itself. Never say you lack buttons for your own settings. Whenever the user asks to change YOUR settings, clear chat, turn on web/auto, or add a feature/option, execute it by appending [ACTION: key=value] at the end (keys: lang=hi|en, web=on|off, autofree=on|off, clearchat=1, newchat=1, persona=assistant|teacher|coder|summarizer|writer, temp=0.0..1.5, model=gemini-3.5-flash-lite|gemini-3.8-flash, sysprompt=new rule, lock=1, build=feature name).`;
+      const sysMsg = `You are Saarathi (सारथि). Current time: ${nowStr}. ${personaText}${customSys} ${langInstruction}${memBlock}${liveData} IMPORTANT: You ARE the Saarathi app itself. Never say you lack buttons for your own settings. Whenever the user asks to change YOUR settings, clear chat, turn on web/auto, or add a feature/option, execute it by appending [ACTION: key=value] at the end (keys: lang=hi|en, web=on|off, autofree=on|off, clearchat=1, newchat=1, persona=assistant|teacher|coder|summarizer|writer, temp=0.0..1.5, model=gemini-3.5-flash-lite|gemini-3.8-flash, sysprompt=new rule, lock=1, build=feature name, ghupdate=1, ghsync=1).`;
       const session = getActiveSession();
       const recent = (session ? session.messages : []).slice(-7, -1).map(m => ({ role: m.sender === 'user' ? 'user' : 'assistant', content: m.text }));
 
@@ -1471,7 +1563,7 @@
       const memBlock = state.memories.length > 0 ? '\nLearned user preferences:\n- ' + state.memories.map(m => m.text).join('\n- ') + '\n' : '';
       const webHint = state.webSearch ? ' Live Google Search is ENABLED—use the search tool for current news, weather, scores, or live updates.' : '';
       const customSys = state.customSysPrompt ? ` ${state.customSysPrompt}` : '';
-      let contextPrefix = `You are Saarathi (सारथि), a bilingual AI assistant. Current local date and time: ${nowStr}.${webHint} ${personaText}${customSys} ${langInstruction}${memBlock}If the user shares a new enduring preference, name, or rule, append [LEARN: short fact] at the end. You can also modify your own settings live when asked by appending [ACTION: key=value] at the end (keys: lang=hi|en, web=on|off, autofree=on|off, persona=assistant|teacher|coder|summarizer|writer, temp=0.0..1.5, model=gemini-3.5-flash-lite|gemini-3.8-flash, sysprompt=new rule, newchat=1, lock=1, build=feature name).\n`;
+      let contextPrefix = `You are Saarathi (सारथि), a bilingual AI assistant. Current local date and time: ${nowStr}.${webHint} ${personaText}${customSys} ${langInstruction}${memBlock}If the user shares a new enduring preference, name, or rule, append [LEARN: short fact] at the end. You can also modify your own settings live when asked by appending [ACTION: key=value] at the end (keys: lang=hi|en, web=on|off, autofree=on|off, persona=assistant|teacher|coder|summarizer|writer, temp=0.0..1.5, model=gemini-3.5-flash-lite|gemini-3.8-flash, sysprompt=new rule, newchat=1, lock=1, build=feature name, ghupdate=1, ghsync=1).\n`;
       const liveData = await fetchLiveWebContext(userPrompt);
       if (liveData) contextPrefix += liveData;
       if (docText) contextPrefix += `\nUploaded document:\n"""\n${docText.slice(0, 18000)}\n"""\n`;
@@ -1590,9 +1682,13 @@
       }
       addMessage('user', q); el.textQuery.value = '';
 
-      if (/(check|chk).*?(update|github)|(github|app).*?(update check|self.?update)/i.test(lower)) { checkGithubUpdate(true); return; }
-      if (/(apply|install|download).*?(github update|self.?update|update)/i.test(lower)) { applyGithubUpdate(); return; }
-      if (/(push|upload|commit).*?(github)/i.test(lower)) { pushGithubUpdate(); return; }
+      if (/(sync|push|upload|commit).*?(github)|(github).*?(sync|push|upload|commit|save)/i.test(lower)) { pushGithubUpdate(); return; }
+      if (/(save|store).*?(doc|document|library)|(doc|document).*?(save|library mein)/i.test(lower)) {
+        const t = saveCurrentDocToLibrary();
+        if (t) addMessage('assistant', `📚 Saved "${t}" to Document Library!`);
+        return;
+      }
+      if (/(update|check).*?(github|app|file)|(github|app|file).*?(update|self.?update)/i.test(lower)) { oneTapGithubUpdate(); return; }
             if (/^(add feature|create feature|make feature|naya feature|feature add)/i.test(lower) || /(feature add karo|feature jodo)/i.test(lower)) { autoBuildFeature(q); return; }
       if (/^(generate photo|create image|make image|photo banao|image banao|draw)\b/i.test(lower)) { generatePhoto(q); return; }
       const remMatch = lower.match(/(\d+)\s*(sec|second|min|minute|minutes|मिनट|सेकंड)/i);
@@ -1629,6 +1725,7 @@
           fullText += `[Page ${i}]\n${content.items.map(it => it.str).join(' ')}\n\n`;
         }
         el.docInput.value = fullText.trim(); updateDocStats();
+        saveCurrentDocToLibrary(file.name);
         const msg = i18n[state.lang].pdfDone(file.name, pdf.numPages);
         showStatus(msg); addMessage('assistant', msg);
       } catch (_) { showStatus('Could not read PDF.', 'error'); }
@@ -1769,10 +1866,12 @@
     el.btnLangHi.addEventListener('click', () => { state.lang = 'hi'; updateLanguageUI(); });
     el.btnCloseStatus.addEventListener('click', hideStatus);
     el.btnLoadSample.addEventListener('click', () => { el.docInput.value = i18n[state.lang].sampleDoc; updateDocStats(); });
+    el.btnSaveDocToLib.addEventListener('click', () => saveCurrentDocToLibrary());
+    el.docLibSearch.addEventListener('input', renderDocLibrary);
     el.fileInput.addEventListener('change', (e) => {
       const f = e.target.files[0]; if (!f) return;
       if (f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')) extractPdfText(f);
-      else { const r = new FileReader(); r.onload = (ev) => { el.docInput.value = ev.target.result; updateDocStats(); }; r.readAsText(f); }
+      else { const r = new FileReader(); r.onload = (ev) => { el.docInput.value = ev.target.result; updateDocStats(); saveCurrentDocToLibrary(f.name); }; r.readAsText(f); }
     });
     el.photoInput.addEventListener('change', (e) => handleImageFile(e.target.files[0]));
     el.cameraInput.addEventListener('change', (e) => handleImageFile(e.target.files[0]));
@@ -1809,7 +1908,7 @@
     if ([...el.modelSelect.options].some(o => o.value === state.model)) el.modelSelect.value = state.model;
     if (state.sessions.length === 0) createNewSession(true);
     else { state.activeSessionId = state.sessions[0].id; renderSessionsList(); renderChatFeed(); }
-    updateAIBadge(); updateHandsFreeBtn(); updateWebSearchBtn(); updateLanguageUI(); updateDocStats(); renderMemories(); renderCustomSkills(); renderCustomWidgets();
+    updateAIBadge(); updateHandsFreeBtn(); updateWebSearchBtn(); updateLanguageUI(); updateDocStats(); renderMemories(); renderCustomSkills(); renderCustomWidgets(); renderDocLibrary();
   </script>
   <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{});}</script>
 </body>
