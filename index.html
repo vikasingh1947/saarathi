@@ -692,7 +692,7 @@
     el.btnCloseSidebar.addEventListener('click', closeSidebar);
     el.sidebarBackdrop.addEventListener('click', closeSidebar);
     el.btnSidebarNewChat.addEventListener('click', () => { createNewSession(true); closeSidebar(); });
-    el.sidebarSearchInput.addEventListener('input', () => { renderSessionsList(); renderDocLibrary(); });
+    el.sidebarSearchInput.addEventListener('input', () => { renderSessionsList(); renderDocLibrary(); loadDocLibraryFromDB(); });
     el.btnCloseMainMenu.addEventListener('click', () => el.mainMenuDrawer.classList.add('hidden'));
 
     function switchMobileTab(tab) {
@@ -1468,9 +1468,51 @@
       });
     }
 
-    // --- Document Library ---
-    function saveDocLibraryStorage() {
-      try { localStorage.setItem('saarathi_doc_library', JSON.stringify(state.docLibrary.slice(0, 25))); } catch (_) {}
+    // --- Document Library (IndexedDB Unlimited Storage + localStorage Migration) ---
+    function openSaarathiDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) { reject(new Error('No IndexedDB')); return; }
+        const req = indexedDB.open('saarathi_db', 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('docLibrary')) {
+            db.createObjectStore('docLibrary', { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = (e) => resolve(e.target.result);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function saveDocLibraryStorage() {
+      try {
+        const db = await openSaarathiDB();
+        const tx = db.transaction('docLibrary', 'readwrite');
+        const store = tx.objectStore('docLibrary');
+        store.clear();
+        state.docLibrary.slice(0, 50).forEach(doc => store.put(doc));
+        try { localStorage.removeItem('saarathi_doc_library'); } catch (_) {}
+      } catch (_) {
+        try { localStorage.setItem('saarathi_doc_library', JSON.stringify(state.docLibrary.slice(0, 10))); } catch (__) {}
+      }
+    }
+
+    async function loadDocLibraryFromDB() {
+      try {
+        const db = await openSaarathiDB();
+        const docs = await new Promise((resolve, reject) => {
+          const tx = db.transaction('docLibrary', 'readonly');
+          const req = tx.objectStore('docLibrary').getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        });
+        if (docs.length > 0) {
+          state.docLibrary = docs.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+          renderDocLibrary();
+        } else if (state.docLibrary.length > 0) {
+          await saveDocLibraryStorage();
+        }
+      } catch (_) {}
     }
 
     function saveCurrentDocToLibrary(customTitle = '') {
@@ -1482,13 +1524,15 @@
       const title = (customTitle || (activeDoc && activeDoc.content === content ? activeDoc.title : '') || firstLine || `Doc ${state.docLibrary.length + 1}`).trim();
       const words = content.split(/\s+/).length;
       const existing = state.docLibrary.find(d => d.title.toLowerCase() === title.toLowerCase());
+      const imgs = (state.pdfPageImages || []).slice(0, 2);
       if (existing) {
         existing.content = content;
         existing.wordCount = words;
         existing.updatedAt = Date.now();
+        if (imgs.length > 0) existing.pageImages = imgs;
         state.activeDocId = existing.id;
       } else {
-        const doc = { id: 'doc-' + Date.now(), title, content, wordCount: words, updatedAt: Date.now() };
+        const doc = { id: 'doc-' + Date.now(), title, content, wordCount: words, pageImages: imgs, updatedAt: Date.now() };
         state.docLibrary.unshift(doc);
         state.activeDocId = doc.id;
       }
@@ -1502,6 +1546,7 @@
       const doc = state.docLibrary.find(d => d.id === docId);
       if (!doc) return;
       state.activeDocId = doc.id;
+      state.pdfPageImages = Array.isArray(doc.pageImages) ? doc.pageImages : [];
       el.docInput.value = doc.content;
       updateDocStats();
       renderDocLibrary();
@@ -1837,28 +1882,32 @@
         // Pass 1: Try all models WITH web search if enabled
         for (const mdl of candidates) {
           const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mdl)}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
-          for (let attempt = 0; attempt < 2; attempt++) {
-            try {
-              res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-              break;
-            } catch (netErr) {
-              if (attempt === 1) throw netErr;
-              await new Promise(r => setTimeout(r, 900));
-            }
+          try {
+            res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            data = await res.json();
+          } catch (netErr) {
+            lastErr = netErr.message;
+            res = null;
+            continue;
           }
-          data = await res.json();
           if (res.ok) break;
           lastErr = data?.error?.message || `HTTP ${res.status}`;
           if (res.status === 401 || /API_KEY_INVALID|invalid api key/i.test(lastErr)) break;
         }
-        // Pass 2: If webSearch tool failed on every model, retry without tools
-        if ((!res || !res.ok) && state.webSearch && res?.status !== 401) {
-          for (const mdl of candidates) {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mdl)}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
-            res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: payload.contents }) });
-            data = await res.json();
-            if (res.ok) break;
-            lastErr = data?.error?.message || `HTTP ${res.status}`;
+        // Pass 2: If webSearch tool or image payload failed, retry text-only without tools
+        if ((!res || !res.ok) && res?.status !== 401) {
+          const textOnlyContents = [...recentHistory, { role: 'user', parts: [parts[0]] }];
+          const fallbackModels = [...candidates, 'gemini-2.5-flash'].filter((v, i, a) => a.indexOf(v) === i);
+          for (const mdl of fallbackModels) {
+            try {
+              const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mdl)}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
+              res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: textOnlyContents }) });
+              data = await res.json();
+              if (res.ok) break;
+              lastErr = data?.error?.message || `HTTP ${res.status}`;
+            } catch (e2) {
+              lastErr = e2.message;
+            }
           }
         }
         if (!res || !res.ok) throw new Error(lastErr || 'Request failed');
@@ -1982,15 +2031,15 @@
           const pageText = content.items.map(it => it.str).join(' ').trim();
           fullText += `[Page ${i}]\n${pageText}\n\n`;
           // Capture visual snapshot for diagram/scanned pages (low text or <= 15 pages)
-          if (state.pdfPageImages.length < 4 && (pageText.length < 280 || (pdf.numPages <= 15 && i >= 6 && i <= 9))) {
+          if (state.pdfPageImages.length < 2 && (pageText.length < 220 || (pdf.numPages <= 15 && i === 8))) {
             try {
-              const vp = page.getViewport({ scale: 1.5 });
+              const vp = page.getViewport({ scale: 1.2 });
               const c = document.createElement('canvas');
-              const ratio = Math.min(1, 1100 / vp.width);
+              const ratio = Math.min(1, 760 / vp.width);
               c.width = Math.round(vp.width * ratio);
               c.height = Math.round(vp.height * ratio);
-              await page.render({ canvasContext: c.getContext('2d'), viewport: page.getViewport({ scale: 1.5 * ratio }) }).promise;
-              state.pdfPageImages.push({ page: i, base64: c.toDataURL('image/jpeg', 0.78).split(',')[1] });
+              await page.render({ canvasContext: c.getContext('2d'), viewport: page.getViewport({ scale: 1.2 * ratio }) }).promise;
+              state.pdfPageImages.push({ page: i, base64: c.toDataURL('image/jpeg', 0.62).split(',')[1] });
             } catch (_) {}
           }
         }
