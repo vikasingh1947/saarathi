@@ -410,6 +410,7 @@
         <div id="chatAttachMenu" class="hidden flex flex-wrap gap-1.5 p-2 rounded-2xl bg-black/90 border border-cyan-500/30 shrink-0">
           <label for="cameraInput" class="cursor-pointer text-[11px] font-mono-tech px-3 py-1.5 rounded-full bg-zinc-900 text-cyan-300 border border-cyan-500/40">📷 Camera</label>
           <label for="photoInput" class="cursor-pointer text-[11px] font-mono-tech px-3 py-1.5 rounded-full bg-zinc-900 text-white border border-zinc-700">🖼️ Photo</label>
+          <button id="btnScreenShare" type="button" class="cursor-pointer text-[11px] font-mono-tech px-3 py-1.5 rounded-full bg-zinc-900 text-cyan-300 border border-cyan-500/40">🖥️ Screen Share</button>
           <label for="fileInput" class="cursor-pointer text-[11px] font-mono-tech px-3 py-1.5 rounded-full bg-zinc-900 text-white border border-zinc-700">📄 PDF / Doc</label>
           <label for="videoInput" class="cursor-pointer text-[11px] font-mono-tech px-3 py-1.5 rounded-full bg-zinc-900 text-white border border-zinc-700">🎬 Video</label>
         </div>
@@ -2289,7 +2290,53 @@ ${liveHtml}`;
 
     // Event Listeners
     el.btnChatPlus.addEventListener('click', () => el.chatAttachMenu.classList.toggle('hidden'));
-    el.chatAttachMenu.querySelectorAll('label').forEach(l => l.addEventListener('click', () => el.chatAttachMenu.classList.add('hidden')));
+    el.chatAttachMenu.querySelectorAll('label, button').forEach(item => item.addEventListener('click', () => el.chatAttachMenu.classList.add('hidden')));
+
+    const btnScreenShare = document.getElementById('btnScreenShare');
+    if (btnScreenShare) {
+      btnScreenShare.addEventListener('click', async () => {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+          showStatus('Screen sharing is not supported in this browser.', 'error');
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+          const videoTrack = stream.getVideoTracks()[0];
+          const video = document.createElement('video');
+          video.srcObject = stream;
+          video.autoplay = true;
+          video.muted = true;
+          video.playsInline = true;
+          await new Promise((resolve) => {
+            video.onloadedmetadata = () => {
+              video.play().then(resolve).catch(resolve);
+            };
+          });
+          await new Promise(r => setTimeout(r, 400));
+          const canvas = document.createElement('canvas');
+          canvas.width = video.videoWidth || 1280;
+          canvas.height = video.videoHeight || 720;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          videoTrack.stop();
+          stream.getTracks().forEach(track => track.stop());
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+          el.mediaPreviewBox.classList.remove('hidden');
+          el.videoPreview.classList.add('hidden');
+          el.photoPreview.src = dataUrl;
+          el.photoPreview.classList.remove('hidden');
+          el.mediaMetaLabel.textContent = '🖥️ Shared Screen';
+          state.mediaInfo = { type: 'photo', name: 'SharedScreen.jpg', mimeType: 'image/jpeg', base64: dataUrl.split(',')[1] };
+          showStatus('Captured screen frame!');
+          addMessage('assistant', 'Captured frame from your screen! Ask me anything about it.');
+          if (state.apiKey) {
+            handleUserQuery(state.lang === 'hi' ? 'मेरी screen पर क्या दिख रहा है, समझाओ।' : 'Analyze what is on my shared screen.');
+          }
+        } catch (err) {
+          showStatus(`Screen share error: ${err.message}`, 'error');
+        }
+      });
+    }
 
     el.btnToggleKeyBar.addEventListener('click', () => el.apiKeyBar.classList.toggle('hidden'));
     el.btnToggleGithub.addEventListener('click', () => el.githubUpdateBox.classList.toggle('hidden'));
