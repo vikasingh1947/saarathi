@@ -164,6 +164,9 @@
         <button id="btnToggleMemory" type="button" class="px-3 py-1.5 text-xs font-mono-tech rounded-full bg-black hover:bg-zinc-900 text-cyan-300 border border-zinc-700 transition">🧠 Memory</button>
         <button id="btnToggleSkillBar" type="button" class="px-3 py-1.5 text-xs font-mono-tech rounded-full bg-black hover:bg-zinc-900 text-zinc-200 border border-zinc-700 transition">🧩 + Feature</button>
         <button id="btnExportNotes" type="button" class="px-3 py-1.5 text-xs font-mono-tech rounded-full bg-black hover:bg-zinc-900 text-zinc-200 border border-zinc-700 transition">💾 Save Notes</button>
+        <button id="btnBackupAll" type="button" class="px-3 py-1.5 text-xs font-mono-tech rounded-full bg-black hover:bg-zinc-900 text-emerald-300 border border-emerald-500/30 transition">📦 Backup All</button>
+        <label for="restoreBackupInput" class="cursor-pointer px-3 py-1.5 text-xs font-mono-tech rounded-full bg-black hover:bg-zinc-900 text-amber-300 border border-amber-500/30 transition">📂 Restore</label>
+        <input id="restoreBackupInput" type="file" accept=".json" class="hidden" />
         <button id="btnDownloadApp" type="button" class="px-3 py-1.5 text-xs font-mono-tech rounded-full bg-black hover:bg-zinc-900 text-zinc-200 border border-zinc-700 transition">⬇️ Save App</button>
         <button id="btnPhoneInstall" type="button" class="px-3 py-1.5 text-xs font-mono-tech rounded-full bg-black hover:bg-zinc-900 text-zinc-200 border border-zinc-700 transition">📲 Install</button>
         <button id="btnToggleGithub" type="button" class="px-3 py-1.5 text-xs font-mono-tech rounded-full bg-black hover:bg-zinc-900 text-emerald-300 border border-emerald-500/40 transition">🔄 GitHub</button>
@@ -181,10 +184,10 @@
         <select id="voiceSelect" aria-label="Voice Actor" class="text-xs font-mono-tech bg-black text-zinc-200 border border-zinc-700 rounded-full px-3 py-1.5 max-w-[170px] focus:outline-none">
           <option value="">🗣️ Auto Natural Voice</option>
         </select>
-        <div class="flex items-center gap-1.5 px-2 bg-black/60 rounded-full border border-zinc-700">
-          <span class="font-mono-tech text-[10px] text-zinc-400">Speed: <strong id="speedValLabel" class="text-cyan-300">0.96</strong></span>
-          <input id="speedSlider" type="range" min="0.5" max="1.5" step="0.02" value="0.96" class="w-20 accent-cyan-400" />
-        </div>
+      </div>
+      <div class="flex items-center gap-2 px-1">
+        <span class="font-mono-tech text-[10px] text-zinc-400 shrink-0">Voice Speed: <strong id="voiceRateLabel" class="text-cyan-300">0.96</strong>x</span>
+        <input id="voiceRateSlider" type="range" min="0.7" max="1.4" step="0.02" value="0.96" class="flex-1 accent-cyan-400" />
       </div>
 
       <!-- API Key Box -->
@@ -414,9 +417,9 @@
         <div id="chatAttachMenu" class="hidden flex flex-wrap gap-1.5 p-2 rounded-2xl bg-black/90 border border-cyan-500/30 shrink-0">
           <label for="cameraInput" class="cursor-pointer text-[11px] font-mono-tech px-3 py-1.5 rounded-full bg-zinc-900 text-cyan-300 border border-cyan-500/40">📷 Camera</label>
           <label for="photoInput" class="cursor-pointer text-[11px] font-mono-tech px-3 py-1.5 rounded-full bg-zinc-900 text-white border border-zinc-700">🖼️ Photo</label>
-          <button id="btnScreenShare" type="button" class="cursor-pointer text-[11px] font-mono-tech px-3 py-1.5 rounded-full bg-zinc-900 text-cyan-300 border border-cyan-500/40">🖥️ Screen Share</button>
           <label for="fileInput" class="cursor-pointer text-[11px] font-mono-tech px-3 py-1.5 rounded-full bg-zinc-900 text-white border border-zinc-700">📄 PDF / Doc</label>
           <label for="videoInput" class="cursor-pointer text-[11px] font-mono-tech px-3 py-1.5 rounded-full bg-zinc-900 text-white border border-zinc-700">🎬 Video</label>
+          <button id="btnScreenShare" type="button" class="text-[11px] font-mono-tech px-3 py-1.5 rounded-full bg-zinc-900 text-cyan-300 border border-cyan-500/40">🖥️ Screen Share</button>
         </div>
 
         <!-- Clean Floating Bottom Bar -->
@@ -539,7 +542,6 @@
       state.apiKey = localStorage.getItem('jarvis_gemini_key') || '';
       state.model = localStorage.getItem('jarvis_gemini_model') || 'gemini-3.5-flash-lite';
       if (state.model === 'gemini-2.5-flash' || state.model === 'gemini-2.0-flash') state.model = 'gemini-3.5-flash-lite';
-      state.voiceRate = parseFloat(localStorage.getItem('saarathi_voice_rate') || '0.96');
       const savedSkills = localStorage.getItem('saarathi_custom_skills');
       if (savedSkills) state.customSkills = JSON.parse(savedSkills);
       const savedWidgets = localStorage.getItem('saarathi_custom_widgets');
@@ -552,6 +554,7 @@
       state.localUrl = localStorage.getItem('saarathi_local_url') || state.localUrl;
       state.localModel = localStorage.getItem('saarathi_local_model') || state.localModel;
       state.temperature = parseFloat(localStorage.getItem('saarathi_temp') || '0.7');
+      state.voiceRate = parseFloat(localStorage.getItem('saarathi_voice_rate') || '0.96');
       state.customSysPrompt = localStorage.getItem('saarathi_sys_prompt') || '';
       state.ghRepo = localStorage.getItem('saarathi_gh_repo') || '';
       state.ghBranch = localStorage.getItem('saarathi_gh_branch') || 'main';
@@ -673,6 +676,9 @@
       btnStopSpeech: document.getElementById('btnStopSpeech'),
       personaSelect: document.getElementById('personaSelect'),
       voiceSelect: document.getElementById('voiceSelect'),
+      voiceRateSlider: document.getElementById('voiceRateSlider'),
+      voiceRateLabel: document.getElementById('voiceRateLabel'),
+      btnScreenShare: document.getElementById('btnScreenShare'),
       engineSelect: document.getElementById('engineSelect'),
       localServerBox: document.getElementById('localServerBox'),
       localUrlInput: document.getElementById('localUrlInput'),
@@ -687,6 +693,8 @@
       btnWebSearch: document.getElementById('btnWebSearch'),
       btnHandsFree: document.getElementById('btnHandsFree'),
       btnExportNotes: document.getElementById('btnExportNotes'),
+      btnBackupAll: document.getElementById('btnBackupAll'),
+      restoreBackupInput: document.getElementById('restoreBackupInput'),
       reminderBadge: document.getElementById('reminderBadge'),
       chatFeed: document.getElementById('chatFeed'),
       btnChatPlus: document.getElementById('btnChatPlus'),
@@ -1093,20 +1101,6 @@
         const chosen = voices.find(v => v.voiceURI === state.selectedVoiceURI);
         if (chosen) return chosen;
       }
-      const isHi = targetLang.toLowerCase().startsWith('hi');
-      if (isHi) {
-        const hiNeural = voices.find(v => /google/i.test(v.name) && /hindi|hi/i.test(v.lang) && /neural|natural/i.test(v.name)) ||
-                     voices.find(v => /google/i.test(v.name) && /hindi|hi/i.test(v.lang)) ||
-                     voices.find(v => /hi-in/i.test(v.lang) && /neural|natural|google/i.test(v.name)) ||
-                     voices.find(v => /hi-in/i.test(v.lang));
-        if (hiNeural) return hiNeural;
-      }
-      const enNeural = voices.find(v => /google/i.test(v.name) && (/en-(gb|us)/i.test(v.lang) || /uk english|us english/i.test(v.name)) && /neural|natural/i.test(v.name)) ||
-                   voices.find(v => /google/i.test(v.name) && (/en-(gb|us)/i.test(v.lang) || /uk english|us english/i.test(v.name))) ||
-                   voices.find(v => (/en-gb|en-us/i.test(v.lang)) && /neural|natural|google/i.test(v.name)) ||
-                   voices.find(v => /en-gb|en-us/i.test(v.lang));
-      if (enNeural) return enNeural;
-
       const prefix = targetLang.split('-')[0];
       const matching = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith(prefix));
       const pool = matching.length > 0 ? matching : voices;
@@ -2000,7 +1994,7 @@ ${liveHtml}`;
       const memBlock = state.memories.length > 0 ? '\nLearned preferences:\n- ' + state.memories.map(m => m.text).join('\n- ') + '\n' : '';
       const liveData = await fetchLiveWebContext(userPrompt);
 
-      const sysMsg = `You are Saarathi (सारथि). Current time: ${nowStr}. ${personaText}${customSys} ${langInstruction}${memBlock}${liveData} IMPORTANT: You ARE the Saarathi app itself. Never say you lack buttons for your own settings. Whenever the user asks to change YOUR settings, clear chat, turn on web/auto, or add a feature/option, execute it by appending [ACTION: key=value] at the end (keys: lang=hi|en, web=on|off, autofree=on|off, clearchat=1, newchat=1, persona=assistant|teacher|coder|summarizer|writer, temp=0.0..1.5, model=gemini-3.5-flash-lite|gemini-3.8-flash, sysprompt=new rule, lock=1, build=feature name, ghupdate=1, ghsync=1, selfcode=feature description).`;
+      const sysMsg = `You are Saarathi (सारथि). Current time: ${nowStr}. ${personaText}${customSys} ${langInstruction}${memBlock}${liveData} IMPORTANT: You ARE the Saarathi app itself. Never say you lack buttons for your own settings. Whenever the user asks to change YOUR settings, clear chat, turn on web/auto, or add a feature/option, execute it by appending [ACTION: key=value] at the end (keys: lang=hi|en, web=on|off, autofree=on|off, clearchat=1, newchat=1, persona=assistant|teacher|coder|summarizer|writer, temp=0.0..1.5, model=gemini-3.5-flash-lite|gemini-3.8-flash, sysprompt=new rule, lock=1, build=feature name, ghupdate=1, ghsync=1).`;
       const session = getActiveSession();
       const recent = (session ? session.messages : []).slice(-7, -1).map(m => ({ role: m.sender === 'user' ? 'user' : 'assistant', content: m.text }));
 
@@ -2055,7 +2049,7 @@ ${liveHtml}`;
       const memBlock = state.memories.length > 0 ? '\nLearned user preferences:\n- ' + state.memories.map(m => m.text).join('\n- ') + '\n' : '';
       const webHint = state.webSearch ? ' Live Google Search is ENABLED—use the search tool for current news, weather, scores, or live updates.' : '';
       const customSys = state.customSysPrompt ? ` ${state.customSysPrompt}` : '';
-      let contextPrefix = `You are Saarathi (सारथि), a bilingual AI assistant. Current local date and time: ${nowStr}.${webHint} ${personaText}${customSys} ${langInstruction}${memBlock}If the user shares a new enduring preference, name, or rule, append [LEARN: short fact] at the end. You can also modify your own settings live when asked by appending [ACTION: key=value] at the end (keys: lang=hi|en, web=on|off, autofree=on|off, persona=assistant|teacher|coder|summarizer|writer, temp=0.0..1.5, model=gemini-3.5-flash-lite|gemini-3.8-flash, sysprompt=new rule, newchat=1, lock=1, build=feature name, ghupdate=1, ghsync=1, selfcode=feature description).\n`;
+      let contextPrefix = `You are Saarathi (सारथि), a bilingual AI assistant. Current local date and time: ${nowStr}.${webHint} ${personaText}${customSys} ${langInstruction}${memBlock}If the user shares a new enduring preference, name, or rule, append [LEARN: short fact] at the end. You can also modify your own settings live when asked by appending [ACTION: key=value] at the end (keys: lang=hi|en, web=on|off, autofree=on|off, persona=assistant|teacher|coder|summarizer|writer, temp=0.0..1.5, model=gemini-3.5-flash-lite|gemini-3.8-flash, sysprompt=new rule, newchat=1, lock=1, build=feature name, ghupdate=1, ghsync=1).\n`;
       const liveData = await fetchLiveWebContext(userPrompt);
       if (liveData) contextPrefix += liveData;
       if (docText) contextPrefix += `\nWhen explaining technical manuals or circuit diagrams, structure the answer clearly with numbered sections, a clean terminal/pin summary, and practical troubleshooting steps—never dump raw OCR text.\nRelevant document excerpts (from ${docText.split(/\s+/).length} words total):\n"""\n${extractRelevantDocChunks(docText, userPrompt, 18000)}\n"""\n`;
@@ -2290,6 +2284,37 @@ ${liveHtml}`;
       } catch (err) { showStatus(`Key error: ${err.message}`, 'error'); }
     }
 
+    async function startScreenShare() {
+      el.chatAttachMenu.classList.add('hidden');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        showStatus('Screen Share is not supported on this mobile browser. Use Camera/Photo.', 'error');
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+        const v = document.createElement('video');
+        v.srcObject = stream;
+        await v.play();
+        await new Promise(r => setTimeout(r, 250));
+        const c = document.createElement('canvas');
+        const ratio = Math.min(1, 1024 / (v.videoWidth || 1024));
+        c.width = Math.round((v.videoWidth || 1024) * ratio);
+        c.height = Math.round((v.videoHeight || 720) * ratio);
+        c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+        stream.getTracks().forEach(t => t.stop());
+        const dataUrl = c.toDataURL('image/jpeg', 0.8);
+        el.mediaPreviewBox.classList.remove('hidden');
+        el.videoPreview.classList.add('hidden');
+        el.photoPreview.src = dataUrl;
+        el.photoPreview.classList.remove('hidden');
+        el.mediaMetaLabel.textContent = '🖥️ Screen Snapshot';
+        state.mediaInfo = { type: 'photo', name: 'screen-share.jpg', mimeType: 'image/jpeg', base64: dataUrl.split(',')[1] };
+        showStatus('🖥️ Screen captured! Ask Saarathi anything about it.');
+      } catch (err) {
+        showStatus(`Screen Share cancelled/blocked: ${err.message}`, 'error');
+      }
+    }
+
     function handleImageFile(file) {
       if (!file) return;
       const reader = new FileReader();
@@ -2309,53 +2334,7 @@ ${liveHtml}`;
 
     // Event Listeners
     el.btnChatPlus.addEventListener('click', () => el.chatAttachMenu.classList.toggle('hidden'));
-    el.chatAttachMenu.querySelectorAll('label, button').forEach(item => item.addEventListener('click', () => el.chatAttachMenu.classList.add('hidden')));
-
-    const btnScreenShare = document.getElementById('btnScreenShare');
-    if (btnScreenShare) {
-      btnScreenShare.addEventListener('click', async () => {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-          showStatus('Screen sharing is not supported in this browser.', 'error');
-          return;
-        }
-        try {
-          const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
-          const videoTrack = stream.getVideoTracks()[0];
-          const video = document.createElement('video');
-          video.srcObject = stream;
-          video.autoplay = true;
-          video.muted = true;
-          video.playsInline = true;
-          await new Promise((resolve) => {
-            video.onloadedmetadata = () => {
-              video.play().then(resolve).catch(resolve);
-            };
-          });
-          await new Promise(r => setTimeout(r, 400));
-          const canvas = document.createElement('canvas');
-          canvas.width = video.videoWidth || 1280;
-          canvas.height = video.videoHeight || 720;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-          videoTrack.stop();
-          stream.getTracks().forEach(track => track.stop());
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-          el.mediaPreviewBox.classList.remove('hidden');
-          el.videoPreview.classList.add('hidden');
-          el.photoPreview.src = dataUrl;
-          el.photoPreview.classList.remove('hidden');
-          el.mediaMetaLabel.textContent = '🖥️ Shared Screen';
-          state.mediaInfo = { type: 'photo', name: 'SharedScreen.jpg', mimeType: 'image/jpeg', base64: dataUrl.split(',')[1] };
-          showStatus('Captured screen frame!');
-          addMessage('assistant', 'Captured frame from your screen! Ask me anything about it.');
-          if (state.apiKey) {
-            handleUserQuery(state.lang === 'hi' ? 'मेरी screen पर क्या दिख रहा है, समझाओ।' : 'Analyze what is on my shared screen.');
-          }
-        } catch (err) {
-          showStatus(`Screen share error: ${err.message}`, 'error');
-        }
-      });
-    }
+    el.chatAttachMenu.querySelectorAll('label').forEach(l => l.addEventListener('click', () => el.chatAttachMenu.classList.add('hidden')));
 
     el.btnToggleKeyBar.addEventListener('click', () => el.apiKeyBar.classList.toggle('hidden'));
     el.btnToggleGithub.addEventListener('click', () => el.githubUpdateBox.classList.toggle('hidden'));
@@ -2395,6 +2374,50 @@ ${liveHtml}`;
       const blob = new Blob(['<!DOCTYPE html>\n' + document.documentElement.outerHTML], { type: 'text/html;charset=utf-8' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'saarathi-assistant.html'; a.click();
     });
+    el.btnBackupAll.addEventListener('click', () => {
+      const payload = {
+        version: state.appVersion,
+        exportedAt: new Date().toISOString(),
+        sessions: state.sessions,
+        memories: state.memories,
+        customSkills: state.customSkills,
+        customWidgets: state.customWidgets,
+        docLibrary: state.docLibrary,
+        ghRepo: state.ghRepo
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `saarathi-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      showStatus('📦 Full Backup downloaded!');
+    });
+
+    el.restoreBackupInput.addEventListener('change', (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (Array.isArray(data.sessions) && data.sessions.length > 0) {
+            state.sessions = data.sessions;
+            state.activeSessionId = state.sessions[0].id;
+            saveSessions(); renderSessionsList(); renderChatFeed();
+          }
+          if (Array.isArray(data.memories)) { state.memories = data.memories; saveMemoriesToStorage(); renderMemories(); }
+          if (Array.isArray(data.customSkills)) { state.customSkills = data.customSkills; saveSkillsToStorage(); renderCustomSkills(); }
+          if (Array.isArray(data.customWidgets)) { state.customWidgets = data.customWidgets; saveWidgetsToStorage(); renderCustomWidgets(); }
+          if (Array.isArray(data.docLibrary)) { state.docLibrary = data.docLibrary; saveDocLibraryStorage(); renderDocLibrary(); }
+          if (data.ghRepo) { state.ghRepo = data.ghRepo; el.ghRepoInput.value = data.ghRepo; saveGithubSettings(); }
+          showStatus('📂 Backup restored successfully!');
+          addMessage('assistant', '📂 Full Backup restored!');
+        } catch (err) {
+          showStatus(`Restore Error: ${err.message}`, 'error');
+        }
+      };
+      r.readAsText(f);
+    });
+
     el.btnExportNotes.addEventListener('click', () => {
       const s = getActiveSession();
       const log = s ? s.messages.map(m => `${m.sender}: ${m.text}`).join('\n\n') : '';
@@ -2432,17 +2455,12 @@ ${liveHtml}`;
       try { localStorage.setItem('saarathi_sys_prompt', state.customSysPrompt); } catch (_) {}
     });
     el.voiceSelect.addEventListener('change', () => { state.selectedVoiceURI = el.voiceSelect.value; speak('Hello!'); });
-    const speedSlider = document.getElementById('speedSlider');
-    const speedValLabel = document.getElementById('speedValLabel');
-    if (speedSlider) {
-      speedSlider.value = String(state.voiceRate);
-      speedValLabel.textContent = state.voiceRate.toFixed(2);
-      speedSlider.addEventListener('input', () => {
-        state.voiceRate = parseFloat(speedSlider.value);
-        speedValLabel.textContent = state.voiceRate.toFixed(2);
-        try { localStorage.setItem('saarathi_voice_rate', String(state.voiceRate)); } catch (_) {}
-      });
-    }
+    el.voiceRateSlider.addEventListener('input', () => {
+      state.voiceRate = parseFloat(el.voiceRateSlider.value);
+      el.voiceRateLabel.textContent = state.voiceRate.toFixed(2);
+      try { localStorage.setItem('saarathi_voice_rate', String(state.voiceRate)); } catch (_) {}
+    });
+    el.btnScreenShare.addEventListener('click', startScreenShare);
     el.btnWebSearch.addEventListener('click', () => { state.webSearch = !state.webSearch; updateWebSearchBtn(); });
     el.btnHandsFree.addEventListener('click', () => { state.handsFree = !state.handsFree; updateHandsFreeBtn(); if (state.handsFree && !state.isListening) startListening(); });
     el.btnSaveKey.addEventListener('click', saveAndTestKey);
@@ -2492,6 +2510,8 @@ ${liveHtml}`;
     if (state.apiKey) el.apiKeyInput.value = state.apiKey;
     el.ghRepoInput.value = state.ghRepo;
     el.ghTokenInput.value = state.ghToken;
+    el.voiceRateSlider.value = String(state.voiceRate);
+    el.voiceRateLabel.textContent = state.voiceRate.toFixed(2);
     if (state.ghLastSha) el.ghStatusText.textContent = `Last synced SHA: ${state.ghLastSha.slice(0, 7)}`;
     if ([...el.modelSelect.options].some(o => o.value === state.model)) el.modelSelect.value = state.model;
     if (state.sessions.length === 0) createNewSession(true);
