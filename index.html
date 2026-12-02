@@ -181,6 +181,10 @@
         <select id="voiceSelect" aria-label="Voice Actor" class="text-xs font-mono-tech bg-black text-zinc-200 border border-zinc-700 rounded-full px-3 py-1.5 max-w-[170px] focus:outline-none">
           <option value="">🗣️ Auto Natural Voice</option>
         </select>
+        <div class="flex items-center gap-1.5 px-2 bg-black/60 rounded-full border border-zinc-700">
+          <span class="font-mono-tech text-[10px] text-zinc-400">Speed: <strong id="speedValLabel" class="text-cyan-300">0.96</strong></span>
+          <input id="speedSlider" type="range" min="0.5" max="1.5" step="0.02" value="0.96" class="w-20 accent-cyan-400" />
+        </div>
       </div>
 
       <!-- API Key Box -->
@@ -502,6 +506,7 @@
       apiKey: '',
       model: 'gemini-3.8-flash',
       selectedVoiceURI: '',
+      voiceRate: 0.96,
       engine: 'gemini',
       localUrl: 'http://127.0.0.1:11434/v1/chat/completions',
       localModel: 'qwen3:1.7b',
@@ -534,6 +539,7 @@
       state.apiKey = localStorage.getItem('jarvis_gemini_key') || '';
       state.model = localStorage.getItem('jarvis_gemini_model') || 'gemini-3.5-flash-lite';
       if (state.model === 'gemini-2.5-flash' || state.model === 'gemini-2.0-flash') state.model = 'gemini-3.5-flash-lite';
+      state.voiceRate = parseFloat(localStorage.getItem('saarathi_voice_rate') || '0.96');
       const savedSkills = localStorage.getItem('saarathi_custom_skills');
       if (savedSkills) state.customSkills = JSON.parse(savedSkills);
       const savedWidgets = localStorage.getItem('saarathi_custom_widgets');
@@ -1087,6 +1093,20 @@
         const chosen = voices.find(v => v.voiceURI === state.selectedVoiceURI);
         if (chosen) return chosen;
       }
+      const isHi = targetLang.toLowerCase().startsWith('hi');
+      if (isHi) {
+        const hiNeural = voices.find(v => /google/i.test(v.name) && /hindi|hi/i.test(v.lang) && /neural|natural/i.test(v.name)) ||
+                     voices.find(v => /google/i.test(v.name) && /hindi|hi/i.test(v.lang)) ||
+                     voices.find(v => /hi-in/i.test(v.lang) && /neural|natural|google/i.test(v.name)) ||
+                     voices.find(v => /hi-in/i.test(v.lang));
+        if (hiNeural) return hiNeural;
+      }
+      const enNeural = voices.find(v => /google/i.test(v.name) && (/en-(gb|us)/i.test(v.lang) || /uk english|us english/i.test(v.name)) && /neural|natural/i.test(v.name)) ||
+                   voices.find(v => /google/i.test(v.name) && (/en-(gb|us)/i.test(v.lang) || /uk english|us english/i.test(v.name))) ||
+                   voices.find(v => (/en-gb|en-us/i.test(v.lang)) && /neural|natural|google/i.test(v.name)) ||
+                   voices.find(v => /en-gb|en-us/i.test(v.lang));
+      if (enNeural) return enNeural;
+
       const prefix = targetLang.split('-')[0];
       const matching = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith(prefix));
       const pool = matching.length > 0 ? matching : voices;
@@ -1145,7 +1165,7 @@
         const u = new SpeechSynthesisUtterance(merged[idx++]);
         u.lang = targetLang;
         if (best) u.voice = best;
-        u.rate = 1.0; u.pitch = 1.02;
+        u.rate = state.voiceRate || 0.96; u.pitch = 1.02;
         u.onstart = () => { state.isSpeaking = true; updateBadge(); };
         u.onend = speakNext;
         u.onerror = () => { state.isSpeaking = false; updateBadge(); };
@@ -2413,6 +2433,17 @@ ${liveHtml}`;
       try { localStorage.setItem('saarathi_sys_prompt', state.customSysPrompt); } catch (_) {}
     });
     el.voiceSelect.addEventListener('change', () => { state.selectedVoiceURI = el.voiceSelect.value; speak('Hello!'); });
+    const speedSlider = document.getElementById('speedSlider');
+    const speedValLabel = document.getElementById('speedValLabel');
+    if (speedSlider) {
+      speedSlider.value = String(state.voiceRate);
+      speedValLabel.textContent = state.voiceRate.toFixed(2);
+      speedSlider.addEventListener('input', () => {
+        state.voiceRate = parseFloat(speedSlider.value);
+        speedValLabel.textContent = state.voiceRate.toFixed(2);
+        try { localStorage.setItem('saarathi_voice_rate', String(state.voiceRate)); } catch (_) {}
+      });
+    }
     el.btnWebSearch.addEventListener('click', () => { state.webSearch = !state.webSearch; updateWebSearchBtn(); });
     el.btnHandsFree.addEventListener('click', () => { state.handsFree = !state.handsFree; updateHandsFreeBtn(); if (state.handsFree && !state.isListening) startListening(); });
     el.btnSaveKey.addEventListener('click', saveAndTestKey);
