@@ -302,6 +302,17 @@
           <button id="btnGhPush" type="button" class="px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 text-white border border-zinc-700 text-xs font-mono-tech shrink-0">⬆️ Push</button>
         </div>
         <div class="pt-2 border-t border-white/10 flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono-tech text-[10px] text-emerald-300 uppercase">☁️ Private Chat &amp; Data Auto-Sync</span>
+            <button id="btnGhAutoSync" type="button" class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-mono-tech font-bold">Auto: ON</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <input id="ghDataRepoInput" type="text" class="flex-1 min-w-[150px] rounded-full bg-zinc-950 border border-zinc-700 focus:border-emerald-400 focus:outline-none px-3 py-1.5 text-xs text-white" placeholder="Private repo (e.g. vikasingh1947/saarathi-data)" />
+            <button id="btnGhSyncNow" type="button" class="px-3 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-mono-tech font-bold shrink-0">☁️ Sync</button>
+            <button id="btnGhPullData" type="button" class="px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 text-cyan-300 border border-cyan-500/30 text-xs font-mono-tech shrink-0">📥 Restore</button>
+          </div>
+        </div>
+        <div class="pt-2 border-t border-white/10 flex flex-col gap-1.5">
           <span class="font-mono-tech text-[10px] text-cyan-300 uppercase">🤖 AI Self-Coder (Auto-Patch &amp; Push)</span>
           <div class="flex gap-1.5">
             <input id="ghSelfCodeInput" type="text" class="flex-1 rounded-full bg-zinc-950 border border-zinc-700 focus:border-cyan-400 focus:outline-none px-3 py-1.5 text-xs text-white" placeholder="Describe feature to code into app..." />
@@ -533,6 +544,9 @@
       ghLastSha: '',
       ghPendingHtml: '',
       ghPendingSha: '',
+      ghDataRepo: '',
+      ghAutoSync: true,
+      ghSyncTimer: null,
       docLibrary: [],
       activeDocId: null,
       pdfPageImages: []
@@ -561,6 +575,8 @@
       state.ghPath = localStorage.getItem('saarathi_gh_path') || 'index.html';
       state.ghToken = localStorage.getItem('saarathi_gh_token') || '';
       state.ghLastSha = localStorage.getItem('saarathi_gh_sha') || '';
+      state.ghDataRepo = localStorage.getItem('saarathi_gh_data_repo') || '';
+      state.ghAutoSync = localStorage.getItem('saarathi_gh_auto_sync') !== 'false';
       const savedDocs = localStorage.getItem('saarathi_doc_library');
       if (savedDocs) state.docLibrary = JSON.parse(savedDocs);
     } catch (_) {}
@@ -644,6 +660,10 @@
       ghSelfCodeInput: document.getElementById('ghSelfCodeInput'),
       btnGhSelfCode: document.getElementById('btnGhSelfCode'),
       btnGhRollback: document.getElementById('btnGhRollback'),
+      ghDataRepoInput: document.getElementById('ghDataRepoInput'),
+      btnGhAutoSync: document.getElementById('btnGhAutoSync'),
+      btnGhSyncNow: document.getElementById('btnGhSyncNow'),
+      btnGhPullData: document.getElementById('btnGhPullData'),
       btnSaveDocToLib: document.getElementById('btnSaveDocToLib'),
       docLibCount: document.getElementById('docLibCount'),
       docLibSearch: document.getElementById('docLibSearch'),
@@ -800,7 +820,7 @@
     function hideStatus() { el.statusBanner.classList.add('hidden'); }
 
     // --- Memory ---
-    function saveMemoriesToStorage() { try { localStorage.setItem('saarathi_memories', JSON.stringify(state.memories.slice(-30))); } catch (_) {} }
+    function saveMemoriesToStorage() { try { localStorage.setItem('saarathi_memories', JSON.stringify(state.memories.slice(-30))); } catch (_) {}  scheduleCloudSync(); }
     function learnFact(fact) {
       const clean = fact.trim();
       if (!clean || state.memories.some(m => m.text.toLowerCase() === clean.toLowerCase())) return;
@@ -828,7 +848,7 @@
     }
 
     // --- Custom Widgets ---
-    function saveWidgetsToStorage() { try { localStorage.setItem('saarathi_custom_widgets', JSON.stringify(state.customWidgets)); } catch (_) {} }
+    function saveWidgetsToStorage() { try { localStorage.setItem('saarathi_custom_widgets', JSON.stringify(state.customWidgets)); } catch (_) {}  scheduleCloudSync(); }
     function renderCustomWidgets() {
       el.customWidgetsGrid.innerHTML = '';
       if (state.customWidgets.length === 0) { el.customToolsStage.classList.add('hidden'); return; }
@@ -906,7 +926,7 @@
     }
 
     // --- Sessions & Chat ---
-    function saveSessions() { try { localStorage.setItem('saarathi_sessions', JSON.stringify(state.sessions.slice(0, 15))); } catch (_) {} }
+    function saveSessions() { try { localStorage.setItem('saarathi_sessions', JSON.stringify(state.sessions.slice(0, 15))); } catch (_) {}  scheduleCloudSync(); }
     function getActiveSession() { return state.sessions.find(s => s.id === state.activeSessionId); }
     function createNewSession(welcome = true) {
       const id = 'chat-' + Date.now();
@@ -1075,7 +1095,7 @@
     }
 
     // --- Custom Skills ---
-    function saveSkillsToStorage() { try { localStorage.setItem('saarathi_custom_skills', JSON.stringify(state.customSkills)); } catch (_) {} }
+    function saveSkillsToStorage() { try { localStorage.setItem('saarathi_custom_skills', JSON.stringify(state.customSkills)); } catch (_) {}  scheduleCloudSync(); }
     function renderCustomSkills() {
       el.customSkillChips.innerHTML = ''; el.savedSkillsList.innerHTML = '';
       state.customSkills.forEach(skill => {
@@ -1519,6 +1539,7 @@
         store.clear();
         state.docLibrary.slice(0, 50).forEach(doc => store.put(doc));
         try { localStorage.removeItem('saarathi_doc_library'); } catch (_) {}
+        scheduleCloudSync();
       } catch (_) {
         try { localStorage.setItem('saarathi_doc_library', JSON.stringify(state.docLibrary.slice(0, 10))); } catch (__) {}
       }
@@ -1640,9 +1661,11 @@
       state.ghBranch = 'main';
       state.ghPath = 'index.html';
       state.ghToken = (el.ghTokenInput.value || '').trim();
+      state.ghDataRepo = (el.ghDataRepoInput.value || '').trim();
       try {
         localStorage.setItem('saarathi_gh_repo', state.ghRepo);
         localStorage.setItem('saarathi_gh_token', state.ghToken);
+        localStorage.setItem('saarathi_gh_data_repo', state.ghDataRepo);
       } catch (_) {}
     }
 
@@ -1982,6 +2005,132 @@ ${liveHtml}`;
       }
     }
 
+    function updateAutoSyncBtn() {
+      if (!el.btnGhAutoSync) return;
+      el.btnGhAutoSync.textContent = state.ghAutoSync ? 'Auto: ON' : 'Auto: OFF';
+      el.btnGhAutoSync.className = state.ghAutoSync
+        ? 'px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-mono-tech font-bold'
+        : 'px-2.5 py-0.5 rounded-full bg-zinc-900 text-zinc-400 border border-zinc-700 text-[10px] font-mono-tech';
+    }
+
+    function scheduleCloudSync() {
+      if (!state.ghAutoSync || !state.ghDataRepo || !state.ghToken) return;
+      if (state.ghSyncTimer) clearTimeout(state.ghSyncTimer);
+      state.ghSyncTimer = setTimeout(() => { syncDataToGithub(true); }, 2500);
+    }
+
+    async function syncDataToGithub(silent = false) {
+      saveGithubSettings();
+      if (!state.ghDataRepo || !state.ghDataRepo.includes('/') || !state.ghToken) {
+        if (!silent) showStatus('Set Private Data Repo (owner/repo) and Token first.', 'error');
+        return;
+      }
+      if (!silent) showStatus('☁️ Syncing chats & library to Private GitHub...');
+      try {
+        const ghHeaders = {
+          'Accept': 'application/vnd.github.v3+json',
+          'Authorization': `Bearer ${state.ghToken}`,
+          'Content-Type': 'application/json'
+        };
+        const apiUrl = `https://api.github.com/repos/${state.ghDataRepo}/contents/saarathi-data.json`;
+        let existingSha = undefined;
+        const getRes = await fetch(`${apiUrl}?ref=main&_t=${Date.now()}`, { headers: ghHeaders });
+        if (getRes.ok) {
+          const getData = await getRes.json();
+          existingSha = getData.sha;
+        }
+        // Exclude API keys/tokens & oversized base64 images for clean, fast cloud sync
+        const safeDocs = state.docLibrary.slice(0, 25).map(d => ({
+          id: d.id, title: d.title, content: (d.content || '').slice(0, 400000), wordCount: d.wordCount, updatedAt: d.updatedAt
+        }));
+        const payload = {
+          updatedAt: new Date().toISOString(),
+          sessions: state.sessions.slice(0, 20),
+          memories: state.memories,
+          customSkills: state.customSkills,
+          customWidgets: state.customWidgets,
+          docLibrary: safeDocs,
+          prefs: { lang: state.lang, persona: state.persona, voiceRate: state.voiceRate, temperature: state.temperature, customSysPrompt: state.customSysPrompt }
+        };
+        const putRes = await fetch(apiUrl, {
+          method: 'PUT',
+          headers: ghHeaders,
+          body: JSON.stringify({
+            message: `Saarathi Auto-Sync (${new Date().toISOString()})`,
+            content: encodeBase64Utf8(JSON.stringify(payload)),
+            branch: 'main',
+            ...(existingSha ? { sha: existingSha } : {})
+          })
+        });
+        const putData = await putRes.json();
+        if (!putRes.ok) throw new Error(putData?.message || `HTTP ${putRes.status}`);
+        const sha = (putData?.content?.sha || '').slice(0, 7);
+        el.ghStatusText.textContent = `☁️ Cloud Synced (${sha}) at ${new Date().toLocaleTimeString()}`;
+        if (!silent) showStatus(`☁️ Synced to ${state.ghDataRepo} (${sha})!`);
+      } catch (err) {
+        if (!silent) showStatus(`Cloud Sync Error: ${err.message}`, 'error');
+      }
+    }
+
+    async function pullDataFromGithub(silent = false) {
+      saveGithubSettings();
+      if (!state.ghDataRepo || !state.ghDataRepo.includes('/') || !state.ghToken) {
+        if (!silent) showStatus('Set Private Data Repo (owner/repo) and Token first.', 'error');
+        return;
+      }
+      if (!silent) showStatus('📥 Restoring chats & library from Private GitHub...');
+      try {
+        const ghHeaders = {
+          'Accept': 'application/vnd.github.v3+json',
+          'Authorization': `Bearer ${state.ghToken}`
+        };
+        const apiUrl = `https://api.github.com/repos/${state.ghDataRepo}/contents/saarathi-data.json?ref=main&_t=${Date.now()}`;
+        const res = await fetch(apiUrl, { headers: ghHeaders });
+        if (!res.ok) {
+          if (!silent) showStatus('No cloud backup found yet in this repo.', 'error');
+          return;
+        }
+        const fileObj = await res.json();
+        const data = JSON.parse(decodeBase64Utf8(fileObj.content));
+        if (Array.isArray(data.sessions) && data.sessions.length > 0) {
+          state.sessions = data.sessions;
+          state.activeSessionId = state.sessions[0].id;
+          try { localStorage.setItem('saarathi_sessions', JSON.stringify(state.sessions.slice(0, 15))); } catch (_) {}
+          renderSessionsList(); renderChatFeed();
+        }
+        if (Array.isArray(data.memories)) {
+          state.memories = data.memories;
+          try { localStorage.setItem('saarathi_memories', JSON.stringify(state.memories.slice(-30))); } catch (_) {}
+          renderMemories();
+        }
+        if (Array.isArray(data.customSkills)) {
+          state.customSkills = data.customSkills;
+          try { localStorage.setItem('saarathi_custom_skills', JSON.stringify(state.customSkills)); } catch (_) {}
+          renderCustomSkills();
+        }
+        if (Array.isArray(data.customWidgets)) {
+          state.customWidgets = data.customWidgets;
+          try { localStorage.setItem('saarathi_custom_widgets', JSON.stringify(state.customWidgets)); } catch (_) {}
+          renderCustomWidgets();
+        }
+        if (Array.isArray(data.docLibrary)) {
+          state.docLibrary = data.docLibrary;
+          renderDocLibrary();
+          try {
+            const db = await openSaarathiDB();
+            const tx = db.transaction('docLibrary', 'readwrite');
+            const store = tx.objectStore('docLibrary');
+            store.clear();
+            state.docLibrary.slice(0, 50).forEach(doc => store.put(doc));
+          } catch (_) {}
+        }
+        el.ghStatusText.textContent = `📥 Restored from ${state.ghDataRepo}!`;
+        showStatus('📥 Cloud data restored!');
+      } catch (err) {
+        if (!silent) showStatus(`Cloud Restore Error: ${err.message}`, 'error');
+      }
+    }
+
     // --- Unified AI Router (Gemini / Local Server / WebLLM) ---
     async function askUnifiedAI(userPrompt) {
       const t0 = performance.now();
@@ -2184,7 +2333,7 @@ ${liveHtml}`;
       }
       addMessage('user', q); el.textQuery.value = '';
 
-      if (/^(self.?code|code and push|code & push)[:\s]/i.test(lower)) { selfCodeAndPush(q.replace(/^(self.?code|code and push|code & push)[:\s]*/i, '')); return; }
+      if (/^(self.?code|code and push|code & push|upgrade saarathi|saarathi ko upgrade karo)[:\s]/i.test(lower)) { selfCodeAndPush(q.replace(/^(self.?code|code and push|code & push|upgrade saarathi|saarathi ko upgrade karo)[:\s]*/i, '')); return; }
             if (/(sync|push|upload|commit).*?(github)|(github).*?(sync|push|upload|commit|save)/i.test(lower)) { pushGithubUpdate(); return; }
       if (/(save|store).*?(doc|document|library)|(doc|document).*?(save|library mein)/i.test(lower)) {
         const t = saveCurrentDocToLibrary();
@@ -2344,6 +2493,15 @@ ${liveHtml}`;
     el.btnGhSelfCode.addEventListener('click', () => selfCodeAndPush());
     el.ghSelfCodeInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') selfCodeAndPush(); });
     el.btnGhRollback.addEventListener('click', rollbackGithubUpdate);
+    el.btnGhAutoSync.addEventListener('click', () => {
+      state.ghAutoSync = !state.ghAutoSync;
+      try { localStorage.setItem('saarathi_gh_auto_sync', String(state.ghAutoSync)); } catch (_) {}
+      updateAutoSyncBtn();
+      if (state.ghAutoSync) syncDataToGithub(false);
+    });
+    el.btnGhSyncNow.addEventListener('click', () => syncDataToGithub(false));
+    el.btnGhPullData.addEventListener('click', () => pullDataFromGithub(false));
+    el.ghDataRepoInput.addEventListener('input', saveGithubSettings);
     [el.ghRepoInput, el.ghTokenInput].forEach(inp => inp.addEventListener('input', saveGithubSettings));
     el.btnToggleMemory.addEventListener('click', () => el.memoryDrawer.classList.toggle('hidden'));
     el.btnCloseMemory.addEventListener('click', () => el.memoryDrawer.classList.add('hidden'));
@@ -2458,6 +2616,11 @@ ${liveHtml}`;
     el.voiceRateSlider.addEventListener('input', () => {
       state.voiceRate = parseFloat(el.voiceRateSlider.value);
       el.voiceRateLabel.textContent = state.voiceRate.toFixed(2);
+    el.ghDataRepoInput.value = state.ghDataRepo;
+    updateAutoSyncBtn();
+    if (state.ghAutoSync && state.ghDataRepo && state.ghToken && state.sessions.length <= 1 && state.sessions[0].messages.length <= 1) {
+      pullDataFromGithub(true);
+    }
       try { localStorage.setItem('saarathi_voice_rate', String(state.voiceRate)); } catch (_) {}
     });
     el.btnScreenShare.addEventListener('click', startScreenShare);
