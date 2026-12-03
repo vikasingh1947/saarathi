@@ -2013,8 +2013,16 @@ ${liveHtml}`;
         : 'px-2.5 py-0.5 rounded-full bg-zinc-900 text-zinc-400 border border-zinc-700 text-[10px] font-mono-tech';
     }
 
+    function hasMeaningfulData() {
+      const hasChat = state.sessions.length > 1 || (state.sessions[0] && state.sessions[0].messages.length > 1);
+      const hasDocs = state.docLibrary && state.docLibrary.length > 0;
+      const hasMem = state.memories && state.memories.length > 0;
+      return hasChat || hasDocs || hasMem;
+    }
+
     function scheduleCloudSync() {
       if (!state.ghAutoSync || !state.ghDataRepo || !state.ghToken) return;
+      if (!hasMeaningfulData()) return;
       if (state.ghSyncTimer) clearTimeout(state.ghSyncTimer);
       state.ghSyncTimer = setTimeout(() => { syncDataToGithub(true); }, 2500);
     }
@@ -2084,6 +2092,11 @@ ${liveHtml}`;
           'Accept': 'application/vnd.github.v3+json',
           'Authorization': `Bearer ${state.ghToken}`
         };
+        const isBackupNonEmpty = (d) => d && (
+          (Array.isArray(d.sessions) && (d.sessions.length > 1 || (d.sessions[0]?.messages?.length || 0) > 1)) ||
+          (Array.isArray(d.docLibrary) && d.docLibrary.length > 0) ||
+          (Array.isArray(d.memories) && d.memories.length > 0)
+        );
         const apiUrl = `https://api.github.com/repos/${state.ghDataRepo}/contents/saarathi-data.json?ref=main&_t=${Date.now()}`;
         const res = await fetch(apiUrl, { headers: ghHeaders });
         if (!res.ok) {
@@ -2091,7 +2104,21 @@ ${liveHtml}`;
           return;
         }
         const fileObj = await res.json();
-        const data = JSON.parse(decodeBase64Utf8(fileObj.content));
+        let data = JSON.parse(decodeBase64Utf8(fileObj.content));
+        if (!isBackupNonEmpty(data)) {
+          const commitsRes = await fetch(`https://api.github.com/repos/${state.ghDataRepo}/commits?path=saarathi-data.json&per_page=8&_t=${Date.now()}`, { headers: ghHeaders });
+          if (commitsRes.ok) {
+            const commits = await commitsRes.json();
+            for (const c of commits.slice(1)) {
+              const oldRes = await fetch(`https://api.github.com/repos/${state.ghDataRepo}/contents/saarathi-data.json?ref=${c.sha}`, { headers: ghHeaders });
+              if (oldRes.ok) {
+                const oldObj = await oldRes.json();
+                const oldData = JSON.parse(decodeBase64Utf8(oldObj.content));
+                if (isBackupNonEmpty(oldData)) { data = oldData; break; }
+              }
+            }
+          }
+        }
         if (Array.isArray(data.sessions) && data.sessions.length > 0) {
           state.sessions = data.sessions;
           state.activeSessionId = state.sessions[0].id;
