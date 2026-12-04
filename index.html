@@ -2108,7 +2108,7 @@ ${liveHtml}`;
         const fileObj = await res.json();
         let data = JSON.parse(decodeBase64Utf8(fileObj.content));
         if (!isBackupNonEmpty(data)) {
-          const commitsRes = await fetch(`https://api.github.com/repos/${state.ghDataRepo}/commits?path=saarathi-data.json&per_page=8&_t=${Date.now()}`, { headers: ghHeaders });
+          const commitsRes = await fetch(`https://api.github.com/repos/${state.ghDataRepo}/commits?path=saarathi-data.json&per_page=30&_t=${Date.now()}`, { headers: ghHeaders });
           if (commitsRes.ok) {
             const commits = await commitsRes.json();
             for (const c of commits.slice(1)) {
@@ -2155,7 +2155,7 @@ ${liveHtml}`;
         }
         if ((!Array.isArray(data.docLibrary) || data.docLibrary.length === 0)) {
           try {
-            const cRes = await fetch(`https://api.github.com/repos/${state.ghDataRepo}/commits?path=saarathi-data.json&per_page=10&_t=${Date.now()}`, { headers: ghHeaders });
+            const cRes = await fetch(`https://api.github.com/repos/${state.ghDataRepo}/commits?path=saarathi-data.json&per_page=30&_t=${Date.now()}`, { headers: ghHeaders });
             if (cRes.ok) {
               const cList = await cRes.json();
               for (const c of cList.slice(1)) {
