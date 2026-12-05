@@ -1374,13 +1374,13 @@
         });
         state.webllmReady = true;
         el.engineSelect.value = state.engine;
-    el.localUrlInput.value = state.localUrl;
-    el.localModelInput.value = state.localModel;
-    el.tempSlider.value = String(state.temperature);
-    el.tempValLabel.textContent = state.temperature.toFixed(1);
-    el.customSysPrompt.value = state.customSysPrompt;
-    syncEngineBoxes();
-    updateAIBadge();
+        el.localUrlInput.value = state.localUrl;
+        el.localModelInput.value = state.localModel;
+        el.tempSlider.value = String(state.temperature);
+        el.tempValLabel.textContent = state.temperature.toFixed(1);
+        el.customSysPrompt.value = state.customSysPrompt;
+        syncEngineBoxes();
+        updateAIBadge();
         el.webllmStatus.textContent = `Ready: ${modelId}`;
         showStatus(`Offline AI Ready (${modelId})!`);
       } catch (err) {
@@ -2676,11 +2676,6 @@ ${liveHtml}`;
     el.voiceRateSlider.addEventListener('input', () => {
       state.voiceRate = parseFloat(el.voiceRateSlider.value);
       el.voiceRateLabel.textContent = state.voiceRate.toFixed(2);
-    el.ghDataRepoInput.value = state.ghDataRepo;
-    updateAutoSyncBtn();
-    if (state.ghAutoSync && state.ghDataRepo && state.ghToken && state.sessions.length <= 1 && state.sessions[0].messages.length <= 1) {
-      pullDataFromGithub(true);
-    }
       try { localStorage.setItem('saarathi_voice_rate', String(state.voiceRate)); } catch (_) {}
     });
     el.btnScreenShare.addEventListener('click', startScreenShare);
