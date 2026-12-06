@@ -13,6 +13,9 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2302060c'/%3E%3Ccircle cx='50' cy='50' r='30' fill='none' stroke='%2322d3ee' stroke-width='4' stroke-dasharray='4 6'/%3E%3Ccircle cx='50' cy='50' r='8' fill='%23ff2e2e'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
@@ -377,6 +380,10 @@
           </div>
           <img id="photoPreview" alt="Uploaded photo preview" class="hidden max-w-full max-h-32 object-contain rounded-lg mx-auto" />
           <video id="videoPreview" controls class="hidden w-full max-h-32 rounded-lg bg-black"></video>
+          <div id="mediaExportRow" class="hidden flex flex-wrap gap-1.5 pt-1.5 border-t border-zinc-800/80">
+            <button id="btnImgToPdf" type="button" class="text-[10px] font-mono-tech px-2.5 py-1 rounded-full bg-zinc-900 hover:bg-zinc-800 text-rose-300 border border-rose-500/30 transition">📄 Image to PDF</button>
+            <button id="btnImgToExcel" type="button" class="text-[10px] font-mono-tech px-2.5 py-1 rounded-full bg-zinc-900 hover:bg-zinc-800 text-emerald-300 border border-emerald-500/30 transition">📊 Image to Excel</button>
+          </div>
         </div>
 
                 <div id="docLibraryBox" class="rounded-xl bg-black/60 border border-zinc-800 p-2 flex flex-col gap-1.5">
@@ -690,6 +697,9 @@
       btnClearMedia: document.getElementById('btnClearMedia'),
       photoPreview: document.getElementById('photoPreview'),
       videoPreview: document.getElementById('videoPreview'),
+      mediaExportRow: document.getElementById('mediaExportRow'),
+      btnImgToPdf: document.getElementById('btnImgToPdf'),
+      btnImgToExcel: document.getElementById('btnImgToExcel'),
       docInput: document.getElementById('docInput'),
       docStats: document.getElementById('docStats'),
       btnReadDoc: document.getElementById('btnReadDoc'),
@@ -984,6 +994,190 @@
       showStatus('Copied!');
     }
 
+    // --- Office & Document Export Engines (Word, Excel, PPT, Image PDF/XLSX) ---
+    function exportMsgToWord(text) {
+      try {
+        const rendered = renderMarkdown(text);
+        const docHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Saarathi Export</title><style>body{font-family:Calibri,Arial,sans-serif;line-height:1.6;color:#111;padding:28px;}table{border-collapse:collapse;width:100%;margin:14px 0;}th,td{border:1px solid #777;padding:6px 10px;text-align:left;}th{background:#f1f5f9;font-weight:bold;}pre{background:#f8fafc;padding:10px;border:1px solid #cbd5e1;border-radius:4px;}code{font-family:Consolas,monospace;}</style></head><body>${rendered}</body></html>`;
+        const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `saarathi-doc-${Date.now()}.doc`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showStatus('📄 Word (.doc) downloaded!');
+      } catch (err) {
+        showStatus(`Word export error: ${err.message}`, 'error');
+      }
+    }
+
+    async function exportMsgToExcel(text) {
+      try {
+        if (!window.XLSX) throw new Error('SheetJS XLSX library not loaded');
+        let rows = [];
+        const lines = text.split('\n');
+        for (const line of lines) {
+          if (/^\s*\|[-:\s|]+\|\s*$/.test(line)) continue;
+          if (/^\s*\|.+\|\s*$/.test(line)) {
+            const cells = line.split('|').slice(1, -1).map(c => c.trim());
+            if (cells.length > 0) rows.push(cells);
+          }
+        }
+        if (rows.length === 0 && state.apiKey && text.length > 30) {
+          showStatus('Converting to spreadsheet via Gemini...');
+          try {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.model || 'gemini-3.5-flash-lite')}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
+            const prompt = `Convert the following text or data into a clean 2D table format. Return ONLY a valid JSON 2D array of strings, for example [["Col1","Col2"],["Row1A","Row1B"]]. Do NOT include markdown blocks or any explanation:\n${text.slice(0, 3000)}`;
+            const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }] }) });
+            const data = await res.json();
+            let raw = (data?.candidates?.[0]?.content?.parts?.[0]?.text || '').replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/i, '').trim();
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) rows = parsed;
+          } catch (_) {}
+        }
+        if (rows.length === 0) {
+          rows = lines.filter(l => l.trim()).map(l => {
+            if (l.includes('\t')) return l.split('\t');
+            if (l.includes(' - ')) return l.split(' - ');
+            if (l.includes(': ')) return l.split(': ');
+            return [l.replace(/^[•\-*]\s+/, '')];
+          });
+        }
+        if (rows.length === 0) rows = [['Saarathi Export'], [text]];
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        XLSX.utils.book_append_sheet(wb, ws, 'Saarathi Data');
+        XLSX.writeFile(wb, `saarathi-sheet-${Date.now()}.xlsx`);
+        showStatus('📊 Excel (.xlsx) downloaded!');
+      } catch (err) {
+        showStatus(`Excel export error: ${err.message}`, 'error');
+      }
+    }
+
+    async function exportMsgToPpt(text) {
+      try {
+        const PptxClass = window.PptxGenJS || (window.pptxgen ? (window.pptxgen.default || window.pptxgen) : null);
+        if (!PptxClass) throw new Error('PptxGenJS library not loaded');
+        const pres = new PptxClass();
+        pres.layout = 'LAYOUT_16x9';
+
+        let titleSlide = pres.addSlide();
+        titleSlide.background = { color: '02060C' };
+        titleSlide.addText('SAARATHI AI', { x: 0.8, y: 1.6, fontSize: 32, bold: true, color: '22D3EE' });
+        titleSlide.addText('Presentation Brief & Notes', { x: 0.8, y: 2.5, fontSize: 18, color: 'FFFFFF' });
+        titleSlide.addText(new Date().toLocaleDateString(), { x: 0.8, y: 3.3, fontSize: 13, color: '94A3B8' });
+
+        let sections = text.split(/(?=\n#{1,3}\s+)/g).map(s => s.trim()).filter(Boolean);
+        if (sections.length <= 1) {
+          const paras = text.split(/\n\n+/).map(p => p.trim()).filter(Boolean);
+          sections = paras.length > 0 ? paras : [text];
+        }
+
+        sections.slice(0, 15).forEach((sec, idx) => {
+          let slide = pres.addSlide();
+          slide.background = { color: '0A0E17' };
+          const lines = sec.split('\n');
+          let title = `Topic ${idx + 1}`;
+          let bodyLines = lines;
+          if (/^#{1,3}\s+/.test(lines[0])) {
+            title = lines[0].replace(/^#{1,3}\s+/, '').replace(/[*_`#]/g, '').trim();
+            bodyLines = lines.slice(1);
+          }
+          slide.addText(title.slice(0, 70), { x: 0.8, y: 0.6, fontSize: 22, bold: true, color: '22D3EE' });
+          const cleanBody = bodyLines.join('\n').replace(/[*_`]/g, '').trim().slice(0, 750);
+          slide.addText(cleanBody || ' ', { x: 0.8, y: 1.5, w: 8.4, h: 4.2, fontSize: 14, color: 'F4F4F5', lineSpacing: 22 });
+        });
+
+        await pres.writeFile({ fileName: `saarathi-deck-${Date.now()}.pptx` });
+        showStatus('📽️ PPT (.pptx) downloaded!');
+      } catch (err) {
+        showStatus(`PPT export error: ${err.message}`, 'error');
+      }
+    }
+
+    async function exportImageToPdf() {
+      if (!state.mediaInfo || state.mediaInfo.type !== 'photo' || !state.mediaInfo.base64) {
+        showStatus('Upload or capture a photo first.', 'error');
+        return;
+      }
+      showStatus('Generating PDF from image...');
+      try {
+        const { jsPDF } = window.jspdf || {};
+        if (!jsPDF) throw new Error('jsPDF library not loaded');
+        const img = el.photoPreview;
+        const isLandscape = (img.naturalWidth || 800) > (img.naturalHeight || 600);
+        const doc = new jsPDF({
+          orientation: isLandscape ? 'landscape' : 'portrait',
+          unit: 'pt',
+          format: 'a4'
+        });
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const pageHeight = doc.internal.pageSize.getHeight();
+        const nw = img.naturalWidth || pageWidth;
+        const nh = img.naturalHeight || pageHeight;
+        const margin = 20;
+        const scale = Math.min((pageWidth - margin * 2) / nw, (pageHeight - margin * 2) / nh);
+        const finalW = nw * scale;
+        const finalH = nh * scale;
+        const x = (pageWidth - finalW) / 2;
+        const y = (pageHeight - finalH) / 2;
+        const mime = state.mediaInfo.mimeType && state.mediaInfo.mimeType.includes('png') ? 'PNG' : 'JPEG';
+        doc.addImage(img, mime, x, y, finalW, finalH);
+        doc.save(`saarathi-image-${Date.now()}.pdf`);
+        showStatus('📄 Image converted & saved as PDF!');
+      } catch (err) {
+        showStatus(`Image to PDF error: ${err.message}`, 'error');
+      }
+    }
+
+    async function exportImageToExcel() {
+      if (!state.mediaInfo || state.mediaInfo.type !== 'photo' || !state.mediaInfo.base64) {
+        showStatus('Upload or capture a photo first.', 'error');
+        return;
+      }
+      if (!window.XLSX) {
+        showStatus('SheetJS XLSX library not loaded.', 'error');
+        return;
+      }
+      if (!state.apiKey) {
+        showStatus('Add your 🔑 Gemini API Key in Menu to extract tables from images.', 'error');
+        return;
+      }
+      state.isThinking = true; updateBadge();
+      showStatus('Extracting table from image via Gemini Vision...');
+      try {
+        const prompt = `Analyze this image carefully. Extract all tabular data, tables, financial rows, bill items, or structured lists into a clean 2D table format.\nReturn ONLY a valid JSON 2D array of strings (no markdown fences, no explanation) in this format:\n[["Header 1","Header 2","Header 3"],["Row1Col1","Row1Col2","Row1Col3"]]`;
+        const payload = {
+          contents: [{
+            role: 'user',
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: state.mediaInfo.mimeType || 'image/jpeg', data: state.mediaInfo.base64 } }
+            ]
+          }],
+          generationConfig: { temperature: 0.1 }
+        };
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.model || 'gemini-3.5-flash-lite')}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
+        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+        let raw = (data?.candidates?.[0]?.content?.parts?.[0]?.text || '').replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/i, '').trim();
+        const rows = JSON.parse(raw);
+        if (!Array.isArray(rows) || rows.length === 0) throw new Error('No table data extracted from image.');
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        XLSX.utils.book_append_sheet(wb, ws, 'Image Data');
+        XLSX.writeFile(wb, `saarathi-table-${Date.now()}.xlsx`);
+        showStatus(`📊 Extracted ${rows.length} rows & saved to Excel!`);
+        addMessage('assistant', `📊 Extracted table from image into Excel (${rows.length} rows downloaded).`);
+      } catch (err) {
+        showStatus(`Image to Excel error: ${err.message}`, 'error');
+      } finally {
+        state.isThinking = false; updateBadge();
+      }
+    }
+
     function renderChatFeed() {
       el.chatFeed.innerHTML = '';
       const session = getActiveSession();
@@ -1020,9 +1214,12 @@
         }
         wrap.appendChild(bubble);
         if (!isUser) {
-          const acts = document.createElement('div'); acts.className = 'flex items-center gap-3 px-1 text-[10px] font-mono-tech text-zinc-500';
+          const acts = document.createElement('div'); acts.className = 'flex flex-wrap items-center gap-2.5 px-1 text-[10px] font-mono-tech text-zinc-500';
           const bc = document.createElement('button'); bc.type = 'button'; bc.textContent = '📋 Copy'; bc.addEventListener('click', () => copyTextToClipboard(msg.text)); acts.appendChild(bc);
           const bs = document.createElement('button'); bs.type = 'button'; bs.textContent = '🔊 Speak'; bs.addEventListener('click', () => speak(msg.text)); acts.appendChild(bs);
+          const bDoc = document.createElement('button'); bDoc.type = 'button'; bDoc.className = 'text-zinc-400 hover:text-white'; bDoc.textContent = '📄 Word (.doc)'; bDoc.addEventListener('click', () => exportMsgToWord(msg.text)); acts.appendChild(bDoc);
+          const bXls = document.createElement('button'); bXls.type = 'button'; bXls.className = 'text-emerald-400 hover:text-emerald-300'; bXls.textContent = '📊 Excel (.xlsx)'; bXls.addEventListener('click', () => exportMsgToExcel(msg.text)); acts.appendChild(bXls);
+          const bPpt = document.createElement('button'); bPpt.type = 'button'; bPpt.className = 'text-amber-400 hover:text-amber-300'; bPpt.textContent = '📽️ PPT (.pptx)'; bPpt.addEventListener('click', () => exportMsgToPpt(msg.text)); acts.appendChild(bPpt);
           if (msg.perfText) {
             const sp = document.createElement('span');
             sp.className = 'text-cyan-400/80';
@@ -2518,6 +2715,7 @@ ${liveHtml}`;
         el.photoPreview.classList.remove('hidden');
         el.mediaMetaLabel.textContent = '🖥️ Screen Snapshot';
         state.mediaInfo = { type: 'photo', name: 'screen-share.jpg', mimeType: 'image/jpeg', base64: dataUrl.split(',')[1] };
+        if (el.mediaExportRow) el.mediaExportRow.classList.remove('hidden');
         showStatus('🖥️ Screen captured! Ask Saarathi anything about it.');
       } catch (err) {
         showStatus(`Screen Share cancelled/blocked: ${err.message}`, 'error');
@@ -2534,6 +2732,7 @@ ${liveHtml}`;
         el.photoPreview.onload = () => {
           el.mediaMetaLabel.textContent = `🖼️ ${file.name}`;
           state.mediaInfo = { type: 'photo', name: file.name, mimeType: file.type || 'image/jpeg', base64: dataUrl.split(',')[1] };
+          if (el.mediaExportRow) el.mediaExportRow.classList.remove('hidden');
           if (state.apiKey) handleUserQuery(state.lang === 'hi' ? 'इस photo को देखकर समझाओ।' : 'Look at this photo and explain what is in it.');
           else addMessage('assistant', `Loaded photo "${file.name}"!`);
         };
@@ -2702,12 +2901,15 @@ ${liveHtml}`;
     el.videoInput.addEventListener('change', (e) => {
       const f = e.target.files[0]; if (!f) return;
       el.mediaPreviewBox.classList.remove('hidden'); el.photoPreview.classList.add('hidden');
+      if (el.mediaExportRow) el.mediaExportRow.classList.add('hidden');
       el.videoPreview.src = URL.createObjectURL(f); el.videoPreview.classList.remove('hidden');
       state.mediaInfo = { type: 'video', name: f.name };
       addMessage('assistant', `Video "${f.name}" ready!`);
     });
     el.btnAnalyzeMedia.addEventListener('click', () => { if (state.mediaInfo) handleUserQuery('Explain this media.'); });
-    el.btnClearMedia.addEventListener('click', () => { el.videoPreview.pause(); el.mediaPreviewBox.classList.add('hidden'); state.mediaInfo = null; });
+    el.btnClearMedia.addEventListener('click', () => { el.videoPreview.pause(); el.mediaPreviewBox.classList.add('hidden'); if (el.mediaExportRow) el.mediaExportRow.classList.add('hidden'); state.mediaInfo = null; });
+    if (el.btnImgToPdf) el.btnImgToPdf.addEventListener('click', exportImageToPdf);
+    if (el.btnImgToExcel) el.btnImgToExcel.addEventListener('click', exportImageToExcel);
     el.docInput.addEventListener('input', updateDocStats);
     el.btnReadDoc.addEventListener('click', () => { if (el.docInput.value.trim()) speak(el.docInput.value.slice(0, 1500)); });
     el.btnExplainDoc.addEventListener('click', () => { if (el.docInput.value.trim()) handleUserQuery('Explain this document simply.'); });
