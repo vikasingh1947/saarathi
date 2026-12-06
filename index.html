@@ -76,6 +76,13 @@
     }
     .md-content code { background: #0b1628; padding: 0.1rem 0.3rem; border-radius: 0.25rem; font-size: 0.82em; }
     .md-content pre code { background: transparent; padding: 0; }
+    .md-content table { width: 100%; border-collapse: collapse; margin: 0.5rem 0; font-size: 0.75rem; display: block; overflow-x: auto; }
+    .md-content th, .md-content td { border: 1px solid rgba(255,255,255,0.12); padding: 0.35rem 0.55rem; text-align: left; white-space: nowrap; }
+    .md-content th { background: rgba(34,211,238,0.12); color: #67e8f9; font-weight: 600; }
+    @keyframes dot-bounce { 0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; } 40% { transform: scale(1); opacity: 1; } }
+    .thinking-dot { width: 6px; height: 6px; border-radius: 9999px; background: #22d3ee; display: inline-block; animation: dot-bounce 1.2s infinite ease-in-out; }
+    .thinking-dot:nth-child(2) { animation-delay: 0.2s; }
+    .thinking-dot:nth-child(3) { animation-delay: 0.4s; }
     ::-webkit-scrollbar { width: 4px; height: 4px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgba(34, 211, 238, 0.25); border-radius: 9999px; }
@@ -163,17 +170,21 @@
 
       <div class="flex flex-wrap gap-1.5">
         <button id="btnToggleKeyBar" type="button" class="px-3 py-1.5 text-xs font-mono-tech rounded-full bg-black hover:bg-zinc-900 text-cyan-300 border border-cyan-500/40 transition">🔑 AI Key</button>
-        <button id="btnToggleChats" type="button" class="px-3 py-1.5 text-xs font-mono-tech rounded-full bg-black hover:bg-zinc-900 text-zinc-200 border border-zinc-700 transition">💬 Chats</button>
-        <button id="btnToggleMemory" type="button" class="px-3 py-1.5 text-xs font-mono-tech rounded-full bg-black hover:bg-zinc-900 text-cyan-300 border border-zinc-700 transition">🧠 Memory</button>
-        <button id="btnToggleSkillBar" type="button" class="px-3 py-1.5 text-xs font-mono-tech rounded-full bg-black hover:bg-zinc-900 text-zinc-200 border border-zinc-700 transition">🧩 + Feature</button>
-        <button id="btnExportNotes" type="button" class="px-3 py-1.5 text-xs font-mono-tech rounded-full bg-black hover:bg-zinc-900 text-zinc-200 border border-zinc-700 transition">💾 Save Notes</button>
-        <button id="btnBackupAll" type="button" class="px-3 py-1.5 text-xs font-mono-tech rounded-full bg-black hover:bg-zinc-900 text-emerald-300 border border-emerald-500/30 transition">📦 Backup All</button>
-        <label for="restoreBackupInput" class="cursor-pointer px-3 py-1.5 text-xs font-mono-tech rounded-full bg-black hover:bg-zinc-900 text-amber-300 border border-amber-500/30 transition">📂 Restore</label>
-        <input id="restoreBackupInput" type="file" accept=".json" class="hidden" />
-        <button id="btnDownloadApp" type="button" class="px-3 py-1.5 text-xs font-mono-tech rounded-full bg-black hover:bg-zinc-900 text-zinc-200 border border-zinc-700 transition">⬇️ Save App</button>
-        <button id="btnPhoneInstall" type="button" class="px-3 py-1.5 text-xs font-mono-tech rounded-full bg-black hover:bg-zinc-900 text-zinc-200 border border-zinc-700 transition">📲 Install</button>
         <button id="btnToggleGithub" type="button" class="px-3 py-1.5 text-xs font-mono-tech rounded-full bg-black hover:bg-zinc-900 text-emerald-300 border border-emerald-500/40 transition">🔄 GitHub</button>
-        <button id="btnLockApp" type="button" class="px-3 py-1.5 text-xs font-mono-tech rounded-full bg-black hover:bg-zinc-900 text-red-400 border border-red-500/30 transition">🔒 Lock</button>
+        <button id="btnToggleEngine" type="button" class="px-3 py-1.5 text-xs font-mono-tech rounded-full bg-black hover:bg-zinc-900 text-zinc-200 border border-zinc-700 transition">⚡ Engine</button>
+        <button id="btnToggleMemory" type="button" class="px-3 py-1.5 text-xs font-mono-tech rounded-full bg-black hover:bg-zinc-900 text-cyan-300 border border-zinc-700 transition">🧠 Memory</button>
+        <button id="btnToggleMoreTools" type="button" class="px-3 py-1.5 text-xs font-mono-tech rounded-full bg-black hover:bg-zinc-900 text-zinc-300 border border-zinc-700 transition">⋯ More</button>
+      </div>
+      <div id="moreToolsBox" class="hidden flex flex-wrap gap-1.5 p-2.5 rounded-2xl bg-black/50 border border-zinc-800">
+        <button id="btnToggleChats" type="button" class="px-2.5 py-1 text-[11px] font-mono-tech rounded-full bg-zinc-950 text-zinc-200 border border-zinc-700">💬 Chats</button>
+        <button id="btnToggleSkillBar" type="button" class="px-2.5 py-1 text-[11px] font-mono-tech rounded-full bg-zinc-950 text-zinc-200 border border-zinc-700">🧩 + Feature</button>
+        <button id="btnBackupAll" type="button" class="px-2.5 py-1 text-[11px] font-mono-tech rounded-full bg-zinc-950 text-emerald-300 border border-emerald-500/30">📦 Backup</button>
+        <label for="restoreBackupInput" class="cursor-pointer px-2.5 py-1 text-[11px] font-mono-tech rounded-full bg-zinc-950 text-amber-300 border border-amber-500/30">📂 Restore</label>
+        <input id="restoreBackupInput" type="file" accept=".json" class="hidden" />
+        <button id="btnExportNotes" type="button" class="px-2.5 py-1 text-[11px] font-mono-tech rounded-full bg-zinc-950 text-zinc-300 border border-zinc-700">💾 Notes</button>
+        <button id="btnDownloadApp" type="button" class="px-2.5 py-1 text-[11px] font-mono-tech rounded-full bg-zinc-950 text-zinc-300 border border-zinc-700">⬇️ Save App</button>
+        <button id="btnPhoneInstall" type="button" class="px-2.5 py-1 text-[11px] font-mono-tech rounded-full bg-zinc-950 text-zinc-300 border border-zinc-700">📲 Install</button>
+        <button id="btnLockApp" type="button" class="px-2.5 py-1 text-[11px] font-mono-tech rounded-full bg-zinc-950 text-red-400 border border-red-500/30">🔒 Lock</button>
       </div>
 
       <div class="flex flex-wrap gap-2">
@@ -188,13 +199,10 @@
           <option value="">🗣️ Auto Natural Voice</option>
         </select>
       </div>
-      <div class="flex items-center gap-2 px-1">
-        <span class="font-mono-tech text-[10px] text-zinc-400 shrink-0">Voice Speed: <strong id="voiceRateLabel" class="text-cyan-300">0.96</strong>x</span>
-        <input id="voiceRateSlider" type="range" min="0.7" max="1.4" step="0.02" value="0.96" class="flex-1 accent-cyan-400" />
-      </div>
+
 
       <!-- API Key Box -->
-      <div id="apiKeyBar" class="p-3 rounded-2xl bg-black/70 border border-cyan-500/25 flex flex-col gap-2">
+      <div id="apiKeyBar" class="hidden p-3 rounded-2xl bg-black/70 border border-cyan-500/25 flex flex-col gap-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span id="apiKeyLabel" class="font-mono-tech text-[11px] text-zinc-300">🔑 Gemini API Key</span>
           <select id="modelSelect" aria-label="AI Model" class="text-[11px] font-mono-tech bg-zinc-950 text-zinc-200 border border-zinc-700 rounded-full px-2.5 py-1">
@@ -209,8 +217,8 @@
         </div>
       </div>
 
-      <!-- AI Engine & Controls (Cloud / Local Server / Browser Offline + Temp + System Prompt) -->
-      <div class="p-3 rounded-2xl bg-black/70 border border-white/10 flex flex-col gap-2.5">
+      <!-- AI Engine & Controls (Collapsible) -->
+      <div id="aiEngineBox" class="hidden p-3 rounded-2xl bg-black/70 border border-white/10 flex flex-col gap-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="font-mono-tech text-[11px] text-cyan-300">⚡ AI Engine &amp; Controls</span>
           <select id="engineSelect" aria-label="AI Engine" class="text-[11px] font-mono-tech bg-zinc-950 text-white border border-zinc-700 rounded-full px-2.5 py-1">
@@ -243,6 +251,10 @@
           <span class="font-mono-tech text-[10px] text-zinc-400 shrink-0">Temp: <strong id="tempValLabel" class="text-cyan-300">0.7</strong></span>
           <input id="tempSlider" type="range" min="0" max="1.5" step="0.1" value="0.7" class="flex-1 accent-cyan-400" />
         </div>
+        <div class="flex items-center gap-2 px-1">
+        <span class="font-mono-tech text-[10px] text-zinc-400 shrink-0">Voice Speed: <strong id="voiceRateLabel" class="text-cyan-300">0.96</strong>x</span>
+        <input id="voiceRateSlider" type="range" min="0.7" max="1.4" step="0.02" value="0.96" class="flex-1 accent-cyan-400" />
+      </div>
         <input id="customSysPrompt" type="text" class="rounded-full bg-zinc-950 border border-zinc-800 px-3 py-1.5 text-xs text-white placeholder-zinc-600" placeholder="Custom System Prompt (optional)..." />
       </div>
 
@@ -375,15 +387,12 @@
             <span id="mediaMetaLabel" class="truncate text-zinc-200">Media</span>
             <div class="flex gap-2">
               <button id="btnAnalyzeMedia" type="button" class="text-cyan-300 font-bold">Analyze</button>
+
               <button id="btnClearMedia" type="button" class="text-zinc-500">Clear</button>
             </div>
           </div>
           <img id="photoPreview" alt="Uploaded photo preview" class="hidden max-w-full max-h-32 object-contain rounded-lg mx-auto" />
           <video id="videoPreview" controls class="hidden w-full max-h-32 rounded-lg bg-black"></video>
-          <div id="mediaExportRow" class="hidden flex flex-wrap gap-1.5 pt-1.5 border-t border-zinc-800/80">
-            <button id="btnImgToPdf" type="button" class="text-[10px] font-mono-tech px-2.5 py-1 rounded-full bg-zinc-900 hover:bg-zinc-800 text-rose-300 border border-rose-500/30 transition">📄 Image to PDF</button>
-            <button id="btnImgToExcel" type="button" class="text-[10px] font-mono-tech px-2.5 py-1 rounded-full bg-zinc-900 hover:bg-zinc-800 text-emerald-300 border border-emerald-500/30 transition">📊 Image to Excel</button>
-          </div>
         </div>
 
                 <div id="docLibraryBox" class="rounded-xl bg-black/60 border border-zinc-800 p-2 flex flex-col gap-1.5">
@@ -430,6 +439,15 @@
 
         <!-- Full-Height Chat Feed -->
         <div id="chatFeed" class="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y touch-scroll flex flex-col gap-3 pr-1"></div>
+
+        <!-- Inline Attachment Pill (Gemini-style) -->
+        <div id="chatMediaPill" class="hidden items-center justify-between gap-2 px-3 py-1.5 rounded-2xl bg-zinc-900/90 border border-cyan-500/35 shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <img id="chatThumbImg" alt="Preview" class="hidden w-8 h-8 rounded-lg object-cover border border-white/15 shrink-0" />
+            <span id="chatMediaPillText" class="font-mono-tech text-[11px] text-cyan-200 truncate"></span>
+          </div>
+          <button id="btnClearChatPill" type="button" class="text-xs text-zinc-400 hover:text-white px-1.5">✕</button>
+        </div>
 
         <!-- Quick Attach Menu -->
         <div id="chatAttachMenu" class="hidden flex flex-wrap gap-1.5 p-2 rounded-2xl bg-black/90 border border-cyan-500/30 shrink-0">
@@ -656,6 +674,10 @@
       customWidgetsGrid: document.getElementById('customWidgetsGrid'),
       btnDownloadApp: document.getElementById('btnDownloadApp'),
       btnToggleKeyBar: document.getElementById('btnToggleKeyBar'),
+      btnToggleEngine: document.getElementById('btnToggleEngine'),
+      btnToggleMoreTools: document.getElementById('btnToggleMoreTools'),
+      moreToolsBox: document.getElementById('moreToolsBox'),
+      aiEngineBox: document.getElementById('aiEngineBox'),
       btnToggleGithub: document.getElementById('btnToggleGithub'),
       githubUpdateBox: document.getElementById('githubUpdateBox'),
       btnCloseGithub: document.getElementById('btnCloseGithub'),
@@ -694,12 +716,10 @@
       mediaPreviewBox: document.getElementById('mediaPreviewBox'),
       mediaMetaLabel: document.getElementById('mediaMetaLabel'),
       btnAnalyzeMedia: document.getElementById('btnAnalyzeMedia'),
+
       btnClearMedia: document.getElementById('btnClearMedia'),
       photoPreview: document.getElementById('photoPreview'),
       videoPreview: document.getElementById('videoPreview'),
-      mediaExportRow: document.getElementById('mediaExportRow'),
-      btnImgToPdf: document.getElementById('btnImgToPdf'),
-      btnImgToExcel: document.getElementById('btnImgToExcel'),
       docInput: document.getElementById('docInput'),
       docStats: document.getElementById('docStats'),
       btnReadDoc: document.getElementById('btnReadDoc'),
@@ -729,6 +749,10 @@
       reminderBadge: document.getElementById('reminderBadge'),
       chatFeed: document.getElementById('chatFeed'),
       btnChatPlus: document.getElementById('btnChatPlus'),
+      chatMediaPill: document.getElementById('chatMediaPill'),
+      chatThumbImg: document.getElementById('chatThumbImg'),
+      chatMediaPillText: document.getElementById('chatMediaPillText'),
+      btnClearChatPill: document.getElementById('btnClearChatPill'),
       chatAttachMenu: document.getElementById('chatAttachMenu'),
       btnMic: document.getElementById('btnMic'),
       textQuery: document.getElementById('textQuery'),
@@ -789,14 +813,21 @@
       processed = processed.replace(/`([^`]+)`/g, '<code>$1</code>');
       const lines = processed.split('\n');
       let html = '', inList = false;
+      let inTable = false;
       for (const line of lines) {
         if (/^\s*\|[-:\s|]+\|\s*$/.test(line)) continue;
         if (/^\s*\|.+\|\s*$/.test(line)) {
           if (inList) { html += '</ul>'; inList = false; }
           const cells = line.split('|').slice(1, -1).map(c => c.trim());
-          html += `<div class="text-[11px] font-mono-tech bg-black/40 border border-white/10 rounded-lg px-2 py-1 my-0.5">${cells.join(' • ')}</div>`;
+          if (!inTable) {
+            html += '<table><thead><tr>' + cells.map(c => `<th>${c}</th>`).join('') + '</tr></thead><tbody>';
+            inTable = true;
+          } else {
+            html += '<tr>' + cells.map(c => `<td>${c}</td>`).join('') + '</tr>';
+          }
           continue;
         }
+        if (inTable) { html += '</tbody></table>'; inTable = false; }
         const h = line.match(/^\s*#{1,3}\s+(.*)$/);
         if (h) {
           if (inList) { html += '</ul>'; inList = false; }
@@ -813,6 +844,7 @@
         }
       }
       if (inList) html += '</ul>';
+      if (inTable) html += '</tbody></table>';
       html = html.replace(/@@CODEBLOCK_(\d+)@@/g, (_, idx) => `<pre><code>${escapeHtml(codeBlocks[Number(idx)].code)}</code></pre>`);
       return html || `<p>${escapeHtml(text)}</p>`;
     }
@@ -994,190 +1026,6 @@
       showStatus('Copied!');
     }
 
-    // --- Office & Document Export Engines (Word, Excel, PPT, Image PDF/XLSX) ---
-    function exportMsgToWord(text) {
-      try {
-        const rendered = renderMarkdown(text);
-        const docHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Saarathi Export</title><style>body{font-family:Calibri,Arial,sans-serif;line-height:1.6;color:#111;padding:28px;}table{border-collapse:collapse;width:100%;margin:14px 0;}th,td{border:1px solid #777;padding:6px 10px;text-align:left;}th{background:#f1f5f9;font-weight:bold;}pre{background:#f8fafc;padding:10px;border:1px solid #cbd5e1;border-radius:4px;}code{font-family:Consolas,monospace;}</style></head><body>${rendered}</body></html>`;
-        const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `saarathi-doc-${Date.now()}.doc`;
-        a.click();
-        URL.revokeObjectURL(url);
-        showStatus('📄 Word (.doc) downloaded!');
-      } catch (err) {
-        showStatus(`Word export error: ${err.message}`, 'error');
-      }
-    }
-
-    async function exportMsgToExcel(text) {
-      try {
-        if (!window.XLSX) throw new Error('SheetJS XLSX library not loaded');
-        let rows = [];
-        const lines = text.split('\n');
-        for (const line of lines) {
-          if (/^\s*\|[-:\s|]+\|\s*$/.test(line)) continue;
-          if (/^\s*\|.+\|\s*$/.test(line)) {
-            const cells = line.split('|').slice(1, -1).map(c => c.trim());
-            if (cells.length > 0) rows.push(cells);
-          }
-        }
-        if (rows.length === 0 && state.apiKey && text.length > 30) {
-          showStatus('Converting to spreadsheet via Gemini...');
-          try {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.model || 'gemini-3.5-flash-lite')}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
-            const prompt = `Convert the following text or data into a clean 2D table format. Return ONLY a valid JSON 2D array of strings, for example [["Col1","Col2"],["Row1A","Row1B"]]. Do NOT include markdown blocks or any explanation:\n${text.slice(0, 3000)}`;
-            const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }] }) });
-            const data = await res.json();
-            let raw = (data?.candidates?.[0]?.content?.parts?.[0]?.text || '').replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/i, '').trim();
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed) && parsed.length > 0) rows = parsed;
-          } catch (_) {}
-        }
-        if (rows.length === 0) {
-          rows = lines.filter(l => l.trim()).map(l => {
-            if (l.includes('\t')) return l.split('\t');
-            if (l.includes(' - ')) return l.split(' - ');
-            if (l.includes(': ')) return l.split(': ');
-            return [l.replace(/^[•\-*]\s+/, '')];
-          });
-        }
-        if (rows.length === 0) rows = [['Saarathi Export'], [text]];
-        const wb = XLSX.utils.book_new();
-        const ws = XLSX.utils.aoa_to_sheet(rows);
-        XLSX.utils.book_append_sheet(wb, ws, 'Saarathi Data');
-        XLSX.writeFile(wb, `saarathi-sheet-${Date.now()}.xlsx`);
-        showStatus('📊 Excel (.xlsx) downloaded!');
-      } catch (err) {
-        showStatus(`Excel export error: ${err.message}`, 'error');
-      }
-    }
-
-    async function exportMsgToPpt(text) {
-      try {
-        const PptxClass = window.PptxGenJS || (window.pptxgen ? (window.pptxgen.default || window.pptxgen) : null);
-        if (!PptxClass) throw new Error('PptxGenJS library not loaded');
-        const pres = new PptxClass();
-        pres.layout = 'LAYOUT_16x9';
-
-        let titleSlide = pres.addSlide();
-        titleSlide.background = { color: '02060C' };
-        titleSlide.addText('SAARATHI AI', { x: 0.8, y: 1.6, fontSize: 32, bold: true, color: '22D3EE' });
-        titleSlide.addText('Presentation Brief & Notes', { x: 0.8, y: 2.5, fontSize: 18, color: 'FFFFFF' });
-        titleSlide.addText(new Date().toLocaleDateString(), { x: 0.8, y: 3.3, fontSize: 13, color: '94A3B8' });
-
-        let sections = text.split(/(?=\n#{1,3}\s+)/g).map(s => s.trim()).filter(Boolean);
-        if (sections.length <= 1) {
-          const paras = text.split(/\n\n+/).map(p => p.trim()).filter(Boolean);
-          sections = paras.length > 0 ? paras : [text];
-        }
-
-        sections.slice(0, 15).forEach((sec, idx) => {
-          let slide = pres.addSlide();
-          slide.background = { color: '0A0E17' };
-          const lines = sec.split('\n');
-          let title = `Topic ${idx + 1}`;
-          let bodyLines = lines;
-          if (/^#{1,3}\s+/.test(lines[0])) {
-            title = lines[0].replace(/^#{1,3}\s+/, '').replace(/[*_`#]/g, '').trim();
-            bodyLines = lines.slice(1);
-          }
-          slide.addText(title.slice(0, 70), { x: 0.8, y: 0.6, fontSize: 22, bold: true, color: '22D3EE' });
-          const cleanBody = bodyLines.join('\n').replace(/[*_`]/g, '').trim().slice(0, 750);
-          slide.addText(cleanBody || ' ', { x: 0.8, y: 1.5, w: 8.4, h: 4.2, fontSize: 14, color: 'F4F4F5', lineSpacing: 22 });
-        });
-
-        await pres.writeFile({ fileName: `saarathi-deck-${Date.now()}.pptx` });
-        showStatus('📽️ PPT (.pptx) downloaded!');
-      } catch (err) {
-        showStatus(`PPT export error: ${err.message}`, 'error');
-      }
-    }
-
-    async function exportImageToPdf() {
-      if (!state.mediaInfo || state.mediaInfo.type !== 'photo' || !state.mediaInfo.base64) {
-        showStatus('Upload or capture a photo first.', 'error');
-        return;
-      }
-      showStatus('Generating PDF from image...');
-      try {
-        const { jsPDF } = window.jspdf || {};
-        if (!jsPDF) throw new Error('jsPDF library not loaded');
-        const img = el.photoPreview;
-        const isLandscape = (img.naturalWidth || 800) > (img.naturalHeight || 600);
-        const doc = new jsPDF({
-          orientation: isLandscape ? 'landscape' : 'portrait',
-          unit: 'pt',
-          format: 'a4'
-        });
-        const pageWidth = doc.internal.pageSize.getWidth();
-        const pageHeight = doc.internal.pageSize.getHeight();
-        const nw = img.naturalWidth || pageWidth;
-        const nh = img.naturalHeight || pageHeight;
-        const margin = 20;
-        const scale = Math.min((pageWidth - margin * 2) / nw, (pageHeight - margin * 2) / nh);
-        const finalW = nw * scale;
-        const finalH = nh * scale;
-        const x = (pageWidth - finalW) / 2;
-        const y = (pageHeight - finalH) / 2;
-        const mime = state.mediaInfo.mimeType && state.mediaInfo.mimeType.includes('png') ? 'PNG' : 'JPEG';
-        doc.addImage(img, mime, x, y, finalW, finalH);
-        doc.save(`saarathi-image-${Date.now()}.pdf`);
-        showStatus('📄 Image converted & saved as PDF!');
-      } catch (err) {
-        showStatus(`Image to PDF error: ${err.message}`, 'error');
-      }
-    }
-
-    async function exportImageToExcel() {
-      if (!state.mediaInfo || state.mediaInfo.type !== 'photo' || !state.mediaInfo.base64) {
-        showStatus('Upload or capture a photo first.', 'error');
-        return;
-      }
-      if (!window.XLSX) {
-        showStatus('SheetJS XLSX library not loaded.', 'error');
-        return;
-      }
-      if (!state.apiKey) {
-        showStatus('Add your 🔑 Gemini API Key in Menu to extract tables from images.', 'error');
-        return;
-      }
-      state.isThinking = true; updateBadge();
-      showStatus('Extracting table from image via Gemini Vision...');
-      try {
-        const prompt = `Analyze this image carefully. Extract all tabular data, tables, financial rows, bill items, or structured lists into a clean 2D table format.\nReturn ONLY a valid JSON 2D array of strings (no markdown fences, no explanation) in this format:\n[["Header 1","Header 2","Header 3"],["Row1Col1","Row1Col2","Row1Col3"]]`;
-        const payload = {
-          contents: [{
-            role: 'user',
-            parts: [
-              { text: prompt },
-              { inline_data: { mime_type: state.mediaInfo.mimeType || 'image/jpeg', data: state.mediaInfo.base64 } }
-            ]
-          }],
-          generationConfig: { temperature: 0.1 }
-        };
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.model || 'gemini-3.5-flash-lite')}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
-        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
-        let raw = (data?.candidates?.[0]?.content?.parts?.[0]?.text || '').replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/i, '').trim();
-        const rows = JSON.parse(raw);
-        if (!Array.isArray(rows) || rows.length === 0) throw new Error('No table data extracted from image.');
-        const wb = XLSX.utils.book_new();
-        const ws = XLSX.utils.aoa_to_sheet(rows);
-        XLSX.utils.book_append_sheet(wb, ws, 'Image Data');
-        XLSX.writeFile(wb, `saarathi-table-${Date.now()}.xlsx`);
-        showStatus(`📊 Extracted ${rows.length} rows & saved to Excel!`);
-        addMessage('assistant', `📊 Extracted table from image into Excel (${rows.length} rows downloaded).`);
-      } catch (err) {
-        showStatus(`Image to Excel error: ${err.message}`, 'error');
-      } finally {
-        state.isThinking = false; updateBadge();
-      }
-    }
-
     function renderChatFeed() {
       el.chatFeed.innerHTML = '';
       const session = getActiveSession();
@@ -1214,12 +1062,10 @@
         }
         wrap.appendChild(bubble);
         if (!isUser) {
-          const acts = document.createElement('div'); acts.className = 'flex flex-wrap items-center gap-2.5 px-1 text-[10px] font-mono-tech text-zinc-500';
+          const acts = document.createElement('div'); acts.className = 'flex items-center gap-3 px-1 text-[10px] font-mono-tech text-zinc-500';
           const bc = document.createElement('button'); bc.type = 'button'; bc.textContent = '📋 Copy'; bc.addEventListener('click', () => copyTextToClipboard(msg.text)); acts.appendChild(bc);
           const bs = document.createElement('button'); bs.type = 'button'; bs.textContent = '🔊 Speak'; bs.addEventListener('click', () => speak(msg.text)); acts.appendChild(bs);
-          const bDoc = document.createElement('button'); bDoc.type = 'button'; bDoc.className = 'text-zinc-400 hover:text-white'; bDoc.textContent = '📄 Word (.doc)'; bDoc.addEventListener('click', () => exportMsgToWord(msg.text)); acts.appendChild(bDoc);
-          const bXls = document.createElement('button'); bXls.type = 'button'; bXls.className = 'text-emerald-400 hover:text-emerald-300'; bXls.textContent = '📊 Excel (.xlsx)'; bXls.addEventListener('click', () => exportMsgToExcel(msg.text)); acts.appendChild(bXls);
-          const bPpt = document.createElement('button'); bPpt.type = 'button'; bPpt.className = 'text-amber-400 hover:text-amber-300'; bPpt.textContent = '📽️ PPT (.pptx)'; bPpt.addEventListener('click', () => exportMsgToPpt(msg.text)); acts.appendChild(bPpt);
+
           if (msg.perfText) {
             const sp = document.createElement('span');
             sp.className = 'text-cyan-400/80';
@@ -1233,7 +1079,31 @@
         }
         el.chatFeed.appendChild(wrap);
       });
-      requestAnimationFrame(() => { el.chatFeed.scrollTop = el.chatFeed.scrollHeight; });
+      if (session.messages.length <= 1 && !state.isThinking) {
+        const starters = document.createElement('div');
+        starters.className = 'flex flex-wrap gap-1.5 mt-1';
+        [
+          { label: '📊 Photo → Excel', action: () => { el.photoInput.click(); showStatus('Pick a photo, then ask "ise Excel mein badlo"'); } },
+          { label: '📄 Photo → PDF', action: () => { el.photoInput.click(); showStatus('Pick a photo, then ask "ise PDF mein badlo"'); } },
+          { label: '🌐 Live News', action: () => handleUserQuery(state.lang === 'hi' ? 'आज की मुख्य खबरें बताओ' : 'Give me today top India news headlines') },
+          { label: '💡 Summarize PDF', action: () => handleUserQuery(state.lang === 'hi' ? 'मेरी लोड की हुई PDF का आसान सारांश बताओ' : 'Summarize my loaded PDF clearly') }
+        ].forEach(st => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'text-[11px] font-mono-tech px-3 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/10 text-zinc-200 border border-white/10 transition';
+          b.textContent = st.label;
+          b.addEventListener('click', st.action);
+          starters.appendChild(b);
+        });
+        el.chatFeed.appendChild(starters);
+      }
+      if (state.isThinking) {
+        const th = document.createElement('div');
+        th.className = 'self-start rounded-2xl px-4 py-3 bg-white/[0.04] border border-cyan-500/25 flex items-center gap-1.5';
+        th.innerHTML = '<span class="thinking-dot"></span><span class="thinking-dot"></span><span class="thinking-dot"></span>';
+        el.chatFeed.appendChild(th);
+      }
+            requestAnimationFrame(() => { el.chatFeed.scrollTop = el.chatFeed.scrollHeight; });
     }
 
     function addMessage(sender, text, sources = [], extra = {}) {
@@ -1571,13 +1441,13 @@
         });
         state.webllmReady = true;
         el.engineSelect.value = state.engine;
-        el.localUrlInput.value = state.localUrl;
-        el.localModelInput.value = state.localModel;
-        el.tempSlider.value = String(state.temperature);
-        el.tempValLabel.textContent = state.temperature.toFixed(1);
-        el.customSysPrompt.value = state.customSysPrompt;
-        syncEngineBoxes();
-        updateAIBadge();
+    el.localUrlInput.value = state.localUrl;
+    el.localModelInput.value = state.localModel;
+    el.tempSlider.value = String(state.temperature);
+    el.tempValLabel.textContent = state.temperature.toFixed(1);
+    el.customSysPrompt.value = state.customSysPrompt;
+    syncEngineBoxes();
+    updateAIBadge();
         el.webllmStatus.textContent = `Ready: ${modelId}`;
         showStatus(`Offline AI Ready (${modelId})!`);
       } catch (err) {
@@ -2390,7 +2260,7 @@ ${liveHtml}`;
     // --- Unified AI Router (Gemini / Local Server / WebLLM) ---
     async function askUnifiedAI(userPrompt) {
       const t0 = performance.now();
-      state.isThinking = true; state.lastUserPrompt = userPrompt; updateBadge();
+      state.isThinking = true; state.lastUserPrompt = userPrompt; updateBadge(); renderChatFeed();
       const langInstruction = state.lang === 'hi' ? 'Respond in simple, natural Hindi (or easy Hinglish).' : 'Respond in clear, natural English.';
       const personaText = personaInstructions[state.persona] || personaInstructions.assistant;
       const customSys = state.customSysPrompt ? ` ${state.customSysPrompt}` : '';
@@ -2445,7 +2315,7 @@ ${liveHtml}`;
     // --- Gemini AI Brain ---
     async function askGeminiAI(userPrompt) {
       const t0 = performance.now();
-      state.isThinking = true; state.lastUserPrompt = userPrompt; updateBadge();
+      state.isThinking = true; state.lastUserPrompt = userPrompt; updateBadge(); renderChatFeed();
       const langInstruction = state.lang === 'hi' ? 'Respond in simple, natural Hindi (or easy Hinglish).' : 'Respond in clear, natural English.';
       const personaText = personaInstructions[state.persona] || personaInstructions.assistant;
       const docText = el.docInput.value.trim();
@@ -2524,6 +2394,10 @@ ${liveHtml}`;
         const dt = ((performance.now() - t0) / 1000).toFixed(1);
         const tps = (reply.split(/\s+/).length * 1.3 / Math.max(0.2, parseFloat(dt))).toFixed(1);
         addMessage('assistant', reply, sources, { perfText: `⚡ ${tps} tok/s • ${dt}s` });
+        if (state.pendingExportFormat === 'word') exportMessageToWord(reply);
+        else if (state.pendingExportFormat === 'excel') exportMessageToExcel(reply);
+        else if (state.pendingExportFormat === 'ppt') exportMessageToPpt(reply);
+        state.pendingExportFormat = null;
         speak(reply);
       } catch (err) {
         if ((!navigator.onLine || /failed to fetch|network/i.test(err.message)) && answerOfflineFromDocs(userPrompt, '📴 **Offline Mode (Network unavailable — answered from your saved PDF):**')) {
@@ -2592,7 +2466,37 @@ ${liveHtml}`;
 
       if (/^(self.?code|code and push|code & push|upgrade saarathi|saarathi ko upgrade karo)[:\s]/i.test(lower)) { selfCodeAndPush(q.replace(/^(self.?code|code and push|code & push|upgrade saarathi|saarathi ko upgrade karo)[:\s]*/i, '')); return; }
             if (/(sync|push|upload|commit).*?(github)|(github).*?(sync|push|upload|commit|save)/i.test(lower)) { pushGithubUpdate(); return; }
-      if (/(save|store).*?(doc|document|library)|(doc|document).*?(save|library mein)/i.test(lower)) {
+      // Prompt-First Image Conversion (PDF / Excel) when a photo is attached
+      if (state.mediaInfo && state.mediaInfo.type === 'photo') {
+        if (/\b(pdf)\b/i.test(lower) && /(convert|make|bana|export|save|badlo|banao|do)/i.test(lower)) {
+          convertImageToPdf();
+          addMessage('assistant', '📄 Converted your image to PDF and started download!');
+          return;
+        }
+        if (/\b(excel|xlsx|sheet|csv)\b/i.test(lower) && /(convert|make|bana|export|save|badlo|banao|do|nikal)/i.test(lower)) {
+          convertImageToExcel();
+          return;
+        }
+      }
+      // Prompt-First Word / Excel / PPT generation from chat
+      const wantsWord = /\b(word|doc|docx)\b/i.test(lower) && /(make|create|export|convert|bana|banao|file|do)/i.test(lower);
+      const wantsExcel = /\b(excel|xlsx|spreadsheet)\b/i.test(lower) && /(make|create|export|convert|bana|banao|file|do)/i.test(lower);
+      const wantsPpt = /\b(ppt|pptx|powerpoint|slides|presentation)\b/i.test(lower) && /(make|create|export|convert|bana|banao|file|do)/i.test(lower);
+      if (wantsWord || wantsExcel || wantsPpt) {
+        const sess = getActiveSession();
+        const lastAi = sess ? [...sess.messages].reverse().find(m => m.sender === 'assistant') : null;
+        if (lastAi && /^(iska|is|this|above|previous|export|convert)/i.test(lower) && lower.length < 45) {
+          if (wantsWord) exportMessageToWord(lastAi.text);
+          if (wantsExcel) exportMessageToExcel(lastAi.text);
+          if (wantsPpt) exportMessageToPpt(lastAi.text);
+          addMessage('assistant', `✅ Downloaded ${wantsWord ? 'Word (.doc)' : wantsExcel ? 'Excel (.xlsx)' : 'PowerPoint (.pptx)'} file!`);
+          return;
+        }
+        state.pendingExportFormat = wantsWord ? 'word' : wantsExcel ? 'excel' : 'ppt';
+      } else {
+        state.pendingExportFormat = null;
+      }
+            if (/(save|store).*?(doc|document|library)|(doc|document).*?(save|library mein)/i.test(lower)) {
         const t = saveCurrentDocToLibrary();
         if (t) addMessage('assistant', `📚 Saved "${t}" to Document Library!`);
         return;
@@ -2693,7 +2597,8 @@ ${liveHtml}`;
     async function startScreenShare() {
       el.chatAttachMenu.classList.add('hidden');
       if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-        showStatus('Screen Share is not supported on this mobile browser. Use Camera/Photo.', 'error');
+        showStatus('📱 Mobile browser blocks live Screen Share — pick your Screenshot below!');
+        el.photoInput.click();
         return;
       }
       try {
@@ -2715,10 +2620,140 @@ ${liveHtml}`;
         el.photoPreview.classList.remove('hidden');
         el.mediaMetaLabel.textContent = '🖥️ Screen Snapshot';
         state.mediaInfo = { type: 'photo', name: 'screen-share.jpg', mimeType: 'image/jpeg', base64: dataUrl.split(',')[1] };
-        if (el.mediaExportRow) el.mediaExportRow.classList.remove('hidden');
         showStatus('🖥️ Screen captured! Ask Saarathi anything about it.');
       } catch (err) {
         showStatus(`Screen Share cancelled/blocked: ${err.message}`, 'error');
+      }
+    }
+
+    // --- Office Export (Word / Excel / PPT) & Image-to-PDF / Image-to-Excel ---
+    function exportMessageToWord(text) {
+      const htmlBody = renderMarkdown(text || '');
+      const docHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>Saarathi Document</title><style>body{font-family:Calibri,Arial,sans-serif;line-height:1.5;padding:24px;}h1,h2,h3{color:#0f172a;}pre{background:#f1f5f9;padding:10px;border-radius:6px;}</style></head><body><h2>Saarathi Document</h2>${htmlBody}</body></html>`;
+      const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `saarathi-doc-${Date.now().toString().slice(-4)}.doc`;
+      a.click();
+      showStatus('📄 Word (.doc) downloaded!');
+    }
+
+    function exportMessageToExcel(text) {
+      if (!window.XLSX) { showStatus('Excel library loading, try again.', 'error'); return; }
+      const lines = (text || '').split(/\n/);
+      const tableRows = [];
+      for (const line of lines) {
+        if (/^\s*\|[-:\s|]+\|\s*$/.test(line)) continue;
+        if (/^\s*\|.+\|\s*$/.test(line)) {
+          tableRows.push(line.split('|').slice(1, -1).map(c => c.trim().replace(/\*\*/g, '')));
+        }
+      }
+      const rows = tableRows.length >= 2
+        ? tableRows
+        : [['#', 'Content'], ...lines.filter(l => l.trim()).map((l, i) => [i + 1, l.replace(/^[•\-*#]+\s*/, '').replace(/\*\*/g, '').trim()])];
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      XLSX.utils.book_append_sheet(wb, ws, 'Saarathi');
+      XLSX.writeFile(wb, `saarathi-sheet-${Date.now().toString().slice(-4)}.xlsx`);
+      showStatus('📊 Excel (.xlsx) downloaded!');
+    }
+
+    async function exportMessageToPpt(text) {
+      if (!window.PptxGenJS) { showStatus('PPT library loading, try again.', 'error'); return; }
+      const pptx = new PptxGenJS();
+      pptx.layout = 'LAYOUT_16x9';
+      const cover = pptx.addSlide();
+      cover.background = { color: '0F172A' };
+      cover.addText('SAARATHI PRESENTATION', { x: 0.8, y: 2.1, w: 8.4, h: 1, fontSize: 32, bold: true, color: '22D3EE' });
+      cover.addText(new Date().toLocaleDateString(), { x: 0.8, y: 3.2, w: 8.4, h: 0.5, fontSize: 14, color: '94A3B8' });
+
+      const cleanLines = (text || '').split(/\n/).map(l => l.replace(/\*\*/g, '').trim()).filter(Boolean);
+      const chunks = [];
+      let current = { title: 'Overview', bullets: [] };
+      for (const l of cleanLines) {
+        if (/^#{1,3}\s+/.test(l) || (/^\d+\.\s+/.test(l) && l.length < 70)) {
+          if (current.bullets.length > 0) chunks.push(current);
+          current = { title: l.replace(/^#{1,3}\s+/, ''), bullets: [] };
+        } else {
+          current.bullets.push(l.replace(/^[•\-*]+\s*/, ''));
+          if (current.bullets.length >= 6) {
+            chunks.push(current);
+            current = { title: current.title + ' (cont.)', bullets: [] };
+          }
+        }
+      }
+      if (current.bullets.length > 0) chunks.push(current);
+      if (chunks.length === 0) chunks.push({ title: 'Summary', bullets: ['No content'] });
+
+      chunks.slice(0, 15).forEach(sec => {
+        const sl = pptx.addSlide();
+        sl.background = { color: '090D16' };
+        sl.addText(sec.title.slice(0, 80), { x: 0.6, y: 0.4, w: 8.8, h: 0.7, fontSize: 22, bold: true, color: '22D3EE' });
+        sl.addText(sec.bullets.map(b => ({ text: b, options: { bullet: true, breakLine: true } })), { x: 0.7, y: 1.3, w: 8.6, h: 3.8, fontSize: 15, color: 'F1F5F9', valign: 'top' });
+      });
+      await pptx.writeFile({ fileName: `saarathi-slides-${Date.now().toString().slice(-4)}.pptx` });
+      showStatus('📽️ PowerPoint (.pptx) downloaded!');
+    }
+
+    function convertImageToPdf() {
+      if (!state.mediaInfo || state.mediaInfo.type !== 'photo' || !state.mediaInfo.base64) {
+        showStatus('Upload a photo first.', 'error'); return;
+      }
+      if (!window.jspdf || !window.jspdf.jsPDF) { showStatus('PDF generator loading, try again.', 'error'); return; }
+      const { jsPDF } = window.jspdf;
+      const img = el.photoPreview;
+      const w = img.naturalWidth || 800;
+      const h = img.naturalHeight || 600;
+      const orient = w > h ? 'l' : 'p';
+      const pdf = new jsPDF({ orientation: orient, unit: 'mm', format: 'a4' });
+      const pw = pdf.internal.pageSize.getWidth() - 16;
+      const ph = pdf.internal.pageSize.getHeight() - 16;
+      const ratio = Math.min(pw / w, ph / h);
+      const dw = w * ratio;
+      const dh = h * ratio;
+      const fmt = (state.mediaInfo.mimeType || '').includes('png') ? 'PNG' : 'JPEG';
+      pdf.addImage(`data:${state.mediaInfo.mimeType || 'image/jpeg'};base64,${state.mediaInfo.base64}`, fmt, (pdf.internal.pageSize.getWidth() - dw) / 2, (pdf.internal.pageSize.getHeight() - dh) / 2, dw, dh);
+      pdf.save(`saarathi-image-${Date.now().toString().slice(-4)}.pdf`);
+      showStatus('📄 Image converted to PDF!');
+    }
+
+    async function convertImageToExcel() {
+      if (!state.mediaInfo || state.mediaInfo.type !== 'photo' || !state.mediaInfo.base64) {
+        showStatus('Upload a photo first.', 'error'); return;
+      }
+      if (!state.apiKey) { showStatus('Add Gemini API Key in Menu to extract table from image.', 'error'); return; }
+      if (!window.XLSX) { showStatus('Excel library loading, try again.', 'error'); return; }
+      state.isThinking = true; updateBadge(); showStatus('📊 Extracting table from image to Excel...');
+      try {
+        const mdl = state.model || 'gemini-3.8-flash';
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mdl)}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [
+              { text: 'Extract all tables, rows, or structured text from this image as a valid 2D JSON array of strings ONLY (no markdown, e.g. [["Col1","Col2"],["Val1","Val2"]]).' },
+              { inline_data: { mime_type: state.mediaInfo.mimeType || 'image/jpeg', data: state.mediaInfo.base64 } }
+            ] }]
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+        let raw = (data?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+        raw = raw.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/i, '').trim();
+        const rows = JSON.parse(raw);
+        if (!Array.isArray(rows) || rows.length === 0) throw new Error('No table data found in image.');
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        XLSX.utils.book_append_sheet(wb, ws, 'Extracted');
+        XLSX.writeFile(wb, `saarathi-image-table-${Date.now().toString().slice(-4)}.xlsx`);
+        showStatus('📊 Image converted to Excel (.xlsx)!');
+        addMessage('assistant', `📊 Extracted ${rows.length} rows from "${state.mediaInfo.name}" into Excel!`);
+      } catch (err) {
+        showStatus(`Img→Excel Error: ${err.message}`, 'error');
+        addMessage('assistant', `Img→Excel Error: ${err.message}`);
+      } finally {
+        state.isThinking = false; updateBadge();
       }
     }
 
@@ -2732,9 +2767,15 @@ ${liveHtml}`;
         el.photoPreview.onload = () => {
           el.mediaMetaLabel.textContent = `🖼️ ${file.name}`;
           state.mediaInfo = { type: 'photo', name: file.name, mimeType: file.type || 'image/jpeg', base64: dataUrl.split(',')[1] };
-          if (el.mediaExportRow) el.mediaExportRow.classList.remove('hidden');
-          if (state.apiKey) handleUserQuery(state.lang === 'hi' ? 'इस photo को देखकर समझाओ।' : 'Look at this photo and explain what is in it.');
-          else addMessage('assistant', `Loaded photo "${file.name}"!`);
+          if (el.chatMediaPill) {
+            el.chatMediaPill.classList.remove('hidden');
+            el.chatMediaPill.classList.add('flex');
+            el.chatThumbImg.src = dataUrl;
+            el.chatThumbImg.classList.remove('hidden');
+            el.chatMediaPillText.textContent = `${file.name} — Ask anything (or "Excel/PDF banao")`;
+          }
+          el.textQuery.focus();
+          showStatus('🖼️ Photo attached! Type or speak what you want to do.');
         };
       };
       reader.readAsDataURL(file);
@@ -2744,8 +2785,16 @@ ${liveHtml}`;
     el.btnChatPlus.addEventListener('click', () => el.chatAttachMenu.classList.toggle('hidden'));
     el.chatAttachMenu.querySelectorAll('label').forEach(l => l.addEventListener('click', () => el.chatAttachMenu.classList.add('hidden')));
 
-    el.btnToggleKeyBar.addEventListener('click', () => el.apiKeyBar.classList.toggle('hidden'));
-    el.btnToggleGithub.addEventListener('click', () => el.githubUpdateBox.classList.toggle('hidden'));
+    function toggleMenuSection(targetEl) {
+      const sections = [el.apiKeyBar, el.aiEngineBox, el.memoryDrawer, el.chatsDrawer, el.customSkillBar, el.githubUpdateBox];
+      const willOpen = targetEl.classList.contains('hidden');
+      sections.forEach(s => { if (s) s.classList.add('hidden'); });
+      if (willOpen) targetEl.classList.remove('hidden');
+    }
+    el.btnToggleKeyBar.addEventListener('click', () => toggleMenuSection(el.apiKeyBar));
+    el.btnToggleEngine.addEventListener('click', () => toggleMenuSection(el.aiEngineBox));
+    el.btnToggleMoreTools.addEventListener('click', () => el.moreToolsBox.classList.toggle('hidden'));
+    el.btnToggleGithub.addEventListener('click', () => toggleMenuSection(el.githubUpdateBox));
     el.btnCloseGithub.addEventListener('click', () => el.githubUpdateBox.classList.add('hidden'));
     el.btnGhUpdate.addEventListener('click', oneTapGithubUpdate);
     el.btnGhPush.addEventListener('click', pushGithubUpdate);
@@ -2762,16 +2811,16 @@ ${liveHtml}`;
     el.btnGhPullData.addEventListener('click', () => pullDataFromGithub(false));
     el.ghDataRepoInput.addEventListener('input', saveGithubSettings);
     [el.ghRepoInput, el.ghTokenInput].forEach(inp => inp.addEventListener('input', saveGithubSettings));
-    el.btnToggleMemory.addEventListener('click', () => el.memoryDrawer.classList.toggle('hidden'));
+    el.btnToggleMemory.addEventListener('click', () => toggleMenuSection(el.memoryDrawer));
     el.btnCloseMemory.addEventListener('click', () => el.memoryDrawer.classList.add('hidden'));
     el.btnAddMemory.addEventListener('click', () => { const v = el.memoryInput.value.trim(); if (v) { el.memoryInput.value = ''; learnFact(v); } });
     el.memoryInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') el.btnAddMemory.click(); });
 
-    el.btnToggleChats.addEventListener('click', () => el.chatsDrawer.classList.toggle('hidden'));
+    el.btnToggleChats.addEventListener('click', () => toggleMenuSection(el.chatsDrawer));
     el.btnCloseChats.addEventListener('click', () => el.chatsDrawer.classList.add('hidden'));
     el.btnNewChat.addEventListener('click', () => createNewSession(true));
 
-    el.btnToggleSkillBar.addEventListener('click', () => el.customSkillBar.classList.toggle('hidden'));
+    el.btnToggleSkillBar.addEventListener('click', () => toggleMenuSection(el.customSkillBar));
     el.btnCloseSkillBar.addEventListener('click', () => el.customSkillBar.classList.add('hidden'));
     el.btnAutoBuild.addEventListener('click', () => { const c = el.autoBuildInput.value.trim(); if (c) { el.autoBuildInput.value = ''; autoBuildFeature(c); } });
     el.autoBuildInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') el.btnAutoBuild.click(); });
@@ -2875,6 +2924,11 @@ ${liveHtml}`;
     el.voiceRateSlider.addEventListener('input', () => {
       state.voiceRate = parseFloat(el.voiceRateSlider.value);
       el.voiceRateLabel.textContent = state.voiceRate.toFixed(2);
+    el.ghDataRepoInput.value = state.ghDataRepo;
+    updateAutoSyncBtn();
+    if (state.ghAutoSync && state.ghDataRepo && state.ghToken && state.sessions.length <= 1 && state.sessions[0].messages.length <= 1) {
+      pullDataFromGithub(true);
+    }
       try { localStorage.setItem('saarathi_voice_rate', String(state.voiceRate)); } catch (_) {}
     });
     el.btnScreenShare.addEventListener('click', startScreenShare);
@@ -2901,15 +2955,20 @@ ${liveHtml}`;
     el.videoInput.addEventListener('change', (e) => {
       const f = e.target.files[0]; if (!f) return;
       el.mediaPreviewBox.classList.remove('hidden'); el.photoPreview.classList.add('hidden');
-      if (el.mediaExportRow) el.mediaExportRow.classList.add('hidden');
       el.videoPreview.src = URL.createObjectURL(f); el.videoPreview.classList.remove('hidden');
       state.mediaInfo = { type: 'video', name: f.name };
       addMessage('assistant', `Video "${f.name}" ready!`);
     });
     el.btnAnalyzeMedia.addEventListener('click', () => { if (state.mediaInfo) handleUserQuery('Explain this media.'); });
-    el.btnClearMedia.addEventListener('click', () => { el.videoPreview.pause(); el.mediaPreviewBox.classList.add('hidden'); if (el.mediaExportRow) el.mediaExportRow.classList.add('hidden'); state.mediaInfo = null; });
-    if (el.btnImgToPdf) el.btnImgToPdf.addEventListener('click', exportImageToPdf);
-    if (el.btnImgToExcel) el.btnImgToExcel.addEventListener('click', exportImageToExcel);
+
+    function clearAttachedMedia() {
+      el.videoPreview.pause();
+      el.mediaPreviewBox.classList.add('hidden');
+      if (el.chatMediaPill) { el.chatMediaPill.classList.add('hidden'); el.chatMediaPill.classList.remove('flex'); }
+      state.mediaInfo = null;
+    }
+    el.btnClearMedia.addEventListener('click', clearAttachedMedia);
+    el.btnClearChatPill.addEventListener('click', clearAttachedMedia);
     el.docInput.addEventListener('input', updateDocStats);
     el.btnReadDoc.addEventListener('click', () => { if (el.docInput.value.trim()) speak(el.docInput.value.slice(0, 1500)); });
     el.btnExplainDoc.addEventListener('click', () => { if (el.docInput.value.trim()) handleUserQuery('Explain this document simply.'); });
@@ -2917,6 +2976,16 @@ ${liveHtml}`;
     el.btnMic.addEventListener('click', toggleListening);
     el.btnSend.addEventListener('click', () => handleUserQuery(el.textQuery.value));
     el.textQuery.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleUserQuery(el.textQuery.value); });
+    el.textQuery.addEventListener('paste', (e) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type && item.type.startsWith('image/')) {
+          const f = item.getAsFile();
+          if (f) { handleImageFile(f); e.preventDefault(); break; }
+        }
+      }
+    });
 
     document.querySelectorAll('.quick-cmd').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -2928,6 +2997,7 @@ ${liveHtml}`;
 
     // Init
     if (state.apiKey) el.apiKeyInput.value = state.apiKey;
+    else if (el.apiKeyBar) el.apiKeyBar.classList.remove('hidden');
     el.ghRepoInput.value = state.ghRepo;
     el.ghTokenInput.value = state.ghToken;
     el.voiceRateSlider.value = String(state.voiceRate);
