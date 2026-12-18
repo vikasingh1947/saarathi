@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
   <link rel="manifest" href="manifest.json" />
   <title>SAARATHI (सारथि) — Simplified AI</title>
   <meta name="theme-color" content="#02060c" />
@@ -20,6 +20,17 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
   <style>
+    html, body {
+      width: 100%;
+      max-width: 100vw;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+      touch-action: manipulation;
+    }
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       background-color: #000000;
@@ -88,7 +99,7 @@
     ::-webkit-scrollbar-thumb { background: rgba(34, 211, 238, 0.25); border-radius: 9999px; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="h-[100dvh] w-full overflow-hidden">
 
   <!-- 4-Digit PIN Lock Screen -->
   <div id="pinLockScreen" class="fixed inset-0 z-50 bg-black/95 backdrop-blur-xl flex items-center justify-center p-4">
@@ -101,7 +112,7 @@
         <h2 class="font-dot text-xl text-white">SAARATHI <span class="text-sm text-cyan-300">(सारथि)</span></h2>
         <p class="font-mono-tech text-[11px] text-zinc-400 mt-1 uppercase tracking-widest">ENTER 4-DIGIT PIN</p>
       </div>
-      <input id="pinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" class="w-44 text-center tracking-[0.55em] text-2xl font-dot rounded-xl bg-black border border-cyan-500/30 focus:border-cyan-400 focus:outline-none py-2.5 px-4 text-white" placeholder="••••" />
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="one-time-code" data-lpignore="true" class="w-44 text-center tracking-[0.55em] text-2xl font-dot rounded-xl bg-black border border-cyan-500/30 focus:border-cyan-400 focus:outline-none py-2.5 px-4 text-white" placeholder="••••" />
       <p id="pinError" class="hidden text-xs text-red-400 font-mono-tech">INCORRECT PIN. TRY AGAIN.</p>
       <button id="btnUnlockApp" type="button" class="w-full py-2.5 rounded-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-mono-tech font-bold uppercase tracking-wider transition">Unlock</button>
     </div>
@@ -132,7 +143,7 @@
   </aside>
 
   <!-- Main Minimalist Shell -->
-  <div class="max-w-5xl w-full mx-auto px-3 py-2 flex-1 flex flex-col gap-2 h-[100dvh] max-h-[100dvh] overflow-hidden">
+  <div class="fixed inset-0 max-w-5xl w-full mx-auto px-2.5 sm:px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex flex-col gap-2 overflow-hidden">
 
     <!-- Ultra-Clean Single-Line Top Bar -->
     <header class="hud-card px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
@@ -211,7 +222,7 @@
           </select>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <input id="apiKeyInput" type="password" class="flex-1 min-w-[160px] rounded-full bg-zinc-950 border border-zinc-700 focus:border-cyan-400 focus:outline-none px-3.5 py-1.5 text-xs text-white" placeholder="Paste AIza... key here" />
+          <input id="apiKeyInput" type="password" autocomplete="new-password" data-lpignore="true" spellcheck="false" class="flex-1 min-w-[140px] rounded-full bg-zinc-950 border border-zinc-700 focus:border-cyan-400 focus:outline-none px-3.5 py-1.5 text-base sm:text-xs text-white" placeholder="Paste AIza... key here" />
           <button id="btnSaveKey" type="button" class="px-3.5 py-1.5 rounded-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-mono-tech font-bold">Save &amp; Test</button>
           <button id="btnClearKey" type="button" class="px-3 py-1.5 rounded-full bg-zinc-900 text-zinc-300 text-xs font-mono-tech border border-zinc-700">Clear</button>
         </div>
@@ -313,7 +324,7 @@
           <button id="btnGhUpdate" type="button" class="px-3.5 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-mono-tech font-bold shrink-0">🔄 Update</button>
         </div>
         <div class="flex gap-1.5">
-          <input id="ghTokenInput" type="password" class="flex-1 rounded-full bg-zinc-950 border border-zinc-800 focus:border-emerald-400 focus:outline-none px-3 py-1.5 text-xs text-white" placeholder="Token (optional, only to Push)" />
+          <input id="ghTokenInput" type="password" autocomplete="new-password" data-lpignore="true" spellcheck="false" class="flex-1 min-w-[120px] rounded-full bg-zinc-950 border border-zinc-800 focus:border-emerald-400 focus:outline-none px-3 py-1.5 text-base sm:text-xs text-white" placeholder="Token (optional, only to Push)" />
           <button id="btnGhPush" type="button" class="px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 text-white border border-zinc-700 text-xs font-mono-tech shrink-0">⬆️ Push</button>
         </div>
         <div class="pt-2 border-t border-white/10 flex flex-col gap-1.5">
@@ -469,7 +480,7 @@
               <line x1="8" y1="23" x2="16" y2="23"/>
             </svg>
           </button>
-          <input id="textQuery" type="text" class="flex-1 bg-transparent focus:outline-none px-2 py-1.5 text-sm text-white placeholder-zinc-500" placeholder="Ask Saarathi..." />
+          <input id="textQuery" type="text" autocomplete="off" autocorrect="on" data-form-type="other" class="flex-1 min-w-0 bg-transparent focus:outline-none px-2 py-1.5 text-base sm:text-sm text-white placeholder-zinc-500" placeholder="Ask Saarathi..." />
           <button id="btnSend" type="button" class="px-4 py-2 rounded-full bg-white hover:bg-zinc-200 text-black text-xs font-mono-tech font-bold transition shrink-0">Send</button>
         </div>
       </section>
