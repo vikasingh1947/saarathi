@@ -39,6 +39,9 @@
         radial-gradient(circle at 80% 85%, rgba(99, 102, 241, 0.07), transparent 45%);
       color: #f4f4f5;
     }
+    *, *::before, *::after { box-sizing: border-box; }
+    input, select, textarea { max-width: 100%; }
+    #mainMenuDrawer, #githubUpdateBox, #panelChat, #panelDocs { max-width: 100%; overflow-x: hidden; }
     .font-dot { font-family: 'DotGothic16', 'Space Mono', monospace; letter-spacing: 0.06em; }
     .font-mono-tech { font-family: 'Space Mono', monospace; }
     .hud-card {
@@ -143,7 +146,7 @@
   </aside>
 
   <!-- Main Minimalist Shell -->
-  <div class="fixed inset-0 max-w-5xl w-full mx-auto px-2.5 sm:px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex flex-col gap-2 overflow-hidden">
+  <div class="fixed inset-0 max-w-5xl w-full mx-auto px-2 sm:px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex flex-col gap-2 overflow-x-hidden overflow-y-hidden">
 
     <!-- Ultra-Clean Single-Line Top Bar -->
     <header class="hud-card px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
@@ -301,7 +304,7 @@
           <button id="btnCloseSkillBar" type="button" class="text-xs text-zinc-400">✕</button>
         </div>
         <div class="flex flex-wrap gap-2">
-          <input id="autoBuildInput" type="text" class="flex-1 min-w-[180px] rounded-full bg-zinc-950 border border-zinc-700 px-3 py-1.5 text-xs text-white" placeholder="e.g. 'Add Pomodoro timer'..." />
+          <input id="autoBuildInput" type="text" class="flex-1 min-w-0 rounded-full bg-zinc-950 border border-zinc-700 px-3 py-1.5 text-xs text-white" placeholder="e.g. 'Add Pomodoro timer'..." />
           <button id="btnAutoBuild" type="button" class="px-3 py-1.5 rounded-full bg-cyan-500 text-slate-950 text-xs font-mono-tech font-bold">⚡ Auto-Build</button>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-4 gap-1.5">
@@ -316,15 +319,15 @@
       <!-- GitHub Self-Update Box (Simple) -->
       <div id="githubUpdateBox" class="hidden p-3 rounded-2xl bg-black/70 border border-emerald-500/25 flex flex-col gap-2">
         <div class="flex items-center justify-between">
-          <span class="font-mono-tech text-xs text-emerald-300">🔄 GitHub Update <span id="ghVersionBadge" class="text-[10px] text-zinc-400">v2.0.0</span></span>
+          <span class="font-mono-tech text-xs text-emerald-300">🔄 GitHub Update <span id="ghVersionBadge" class="text-[10px] text-emerald-300 font-bold">v2.1.0</span></span>
           <button id="btnCloseGithub" type="button" class="text-xs text-zinc-400 hover:text-white">✕</button>
         </div>
-        <div class="flex gap-1.5">
-          <input id="ghRepoInput" type="text" class="flex-1 rounded-full bg-zinc-950 border border-zinc-700 focus:border-emerald-400 focus:outline-none px-3 py-1.5 text-xs text-white" placeholder="owner/repo (e.g. rahul/saarathi)" />
+        <div class="flex flex-wrap sm:flex-nowrap gap-1.5 min-w-0">
+          <input id="ghRepoInput" type="text" autocomplete="off" class="flex-1 min-w-0 w-full rounded-full bg-zinc-950 border border-zinc-700 focus:border-emerald-400 focus:outline-none px-3 py-1.5 text-base sm:text-xs text-white" placeholder="owner/repo (e.g. rahul/saarathi)" />
           <button id="btnGhUpdate" type="button" class="px-3.5 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-mono-tech font-bold shrink-0">🔄 Update</button>
         </div>
-        <div class="flex gap-1.5">
-          <input id="ghTokenInput" type="password" autocomplete="new-password" data-lpignore="true" spellcheck="false" class="flex-1 min-w-[120px] rounded-full bg-zinc-950 border border-zinc-800 focus:border-emerald-400 focus:outline-none px-3 py-1.5 text-base sm:text-xs text-white" placeholder="Token (optional, only to Push)" />
+        <div class="flex flex-wrap sm:flex-nowrap gap-1.5 min-w-0">
+          <input id="ghTokenInput" type="password" autocomplete="new-password" data-lpignore="true" spellcheck="false" class="flex-1 min-w-0 w-full rounded-full bg-zinc-950 border border-zinc-800 focus:border-emerald-400 focus:outline-none px-3 py-1.5 text-base sm:text-xs text-white" placeholder="Token (optional, only to Push)" />
           <button id="btnGhPush" type="button" class="px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 text-white border border-zinc-700 text-xs font-mono-tech shrink-0">⬆️ Push</button>
         </div>
         <div class="pt-2 border-t border-white/10 flex flex-col gap-1.5">
@@ -333,15 +336,15 @@
             <button id="btnGhAutoSync" type="button" class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-mono-tech font-bold">Auto: ON</button>
           </div>
           <div class="flex flex-wrap gap-1.5">
-            <input id="ghDataRepoInput" type="text" class="flex-1 min-w-[150px] rounded-full bg-zinc-950 border border-zinc-700 focus:border-emerald-400 focus:outline-none px-3 py-1.5 text-xs text-white" placeholder="Private repo (e.g. vikasingh1947/saarathi-data)" />
+            <input id="ghDataRepoInput" type="text" autocomplete="off" class="flex-1 min-w-0 w-full rounded-full bg-zinc-950 border border-zinc-700 focus:border-emerald-400 focus:outline-none px-3 py-1.5 text-base sm:text-xs text-white" placeholder="Private repo (e.g. vikasingh1947/saarathi-data)" />
             <button id="btnGhSyncNow" type="button" class="px-3 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-mono-tech font-bold shrink-0">☁️ Sync</button>
             <button id="btnGhPullData" type="button" class="px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 text-cyan-300 border border-cyan-500/30 text-xs font-mono-tech shrink-0">📥 Restore</button>
           </div>
         </div>
         <div class="pt-2 border-t border-white/10 flex flex-col gap-1.5">
           <span class="font-mono-tech text-[10px] text-cyan-300 uppercase">🤖 AI Self-Coder (Auto-Patch &amp; Push)</span>
-          <div class="flex gap-1.5">
-            <input id="ghSelfCodeInput" type="text" class="flex-1 rounded-full bg-zinc-950 border border-zinc-700 focus:border-cyan-400 focus:outline-none px-3 py-1.5 text-xs text-white" placeholder="Describe feature to code into app..." />
+          <div class="flex flex-wrap sm:flex-nowrap gap-1.5 min-w-0">
+            <input id="ghSelfCodeInput" type="text" autocomplete="off" class="flex-1 min-w-0 w-full rounded-full bg-zinc-950 border border-zinc-700 focus:border-cyan-400 focus:outline-none px-3 py-1.5 text-base sm:text-xs text-white" placeholder="Describe feature to code into app..." />
             <button id="btnGhSelfCode" type="button" class="px-3 py-1.5 rounded-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-mono-tech font-bold shrink-0">🤖 Code &amp; Push</button>
             <button id="btnGhRollback" type="button" title="Undo last AI push" class="px-2.5 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 text-amber-300 border border-amber-500/30 text-xs font-mono-tech shrink-0">↩️ Undo</button>
           </div>
@@ -572,7 +575,7 @@
       mediaInfo: null,
       lastUserPrompt: '',
       reminderTimerId: null,
-      appVersion: '2.0.0',
+      appVersion: '2.1.0',
       ghRepo: '',
       ghBranch: 'main',
       ghPath: 'index.html',
