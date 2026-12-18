@@ -117,7 +117,17 @@
       </div>
       <input id="pinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="one-time-code" data-lpignore="true" class="w-44 text-center tracking-[0.55em] text-2xl font-dot rounded-xl bg-black border border-cyan-500/30 focus:border-cyan-400 focus:outline-none py-2.5 px-4 text-white" placeholder="••••" />
       <p id="pinError" class="hidden text-xs text-red-400 font-mono-tech">INCORRECT PIN. TRY AGAIN.</p>
+      <p id="pinLockTimer" class="hidden text-[11px] text-amber-300 font-mono-tech"></p>
       <button id="btnUnlockApp" type="button" class="w-full py-2.5 rounded-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-mono-tech font-bold uppercase tracking-wider transition">Unlock</button>
+      <div id="pinRecoveryLinks" class="flex items-center justify-center gap-4 text-[11px] font-mono-tech text-zinc-400">
+        <button id="btnShowRecovery" type="button" class="underline hover:text-cyan-300">Forgot PIN?</button>
+      </div>
+      <div id="pinRecoveryBox" class="hidden w-full flex flex-col gap-2.5 text-left pt-2 border-t border-white/10">
+        <p class="font-mono-tech text-[11px] text-zinc-300 text-center">Enter saved Recovery Key (XXXX-XXXX-XXXX-XXXX):</p>
+        <input id="recoveryKeyInput" type="text" maxlength="19" autocomplete="off" spellcheck="false" class="w-full text-center tracking-wider text-base sm:text-xs font-mono-tech rounded-xl bg-black border border-cyan-500/30 focus:border-cyan-400 focus:outline-none py-2 px-3 text-white uppercase" placeholder="XXXX-XXXX-XXXX-XXXX" />
+        <button id="btnVerifyRecovery" type="button" class="w-full py-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-mono-tech font-bold">Verify Key &amp; Reset PIN</button>
+        <button id="btnBackToPin" type="button" class="text-[11px] font-mono-tech text-zinc-400 underline text-center">Back to PIN</button>
+      </div>
     </div>
   </div>
 
@@ -193,6 +203,8 @@
         <button id="btnToggleChats" type="button" class="px-2.5 py-1 text-[11px] font-mono-tech rounded-full bg-zinc-950 text-zinc-200 border border-zinc-700">💬 Chats</button>
         <button id="btnToggleSkillBar" type="button" class="px-2.5 py-1 text-[11px] font-mono-tech rounded-full bg-zinc-950 text-zinc-200 border border-zinc-700">🧩 + Feature</button>
         <button id="btnBackupAll" type="button" class="px-2.5 py-1 text-[11px] font-mono-tech rounded-full bg-zinc-950 text-emerald-300 border border-emerald-500/30">📦 Backup</button>
+        <button id="btnEncBackup" type="button" class="px-2.5 py-1 text-[11px] font-mono-tech rounded-full bg-zinc-950 text-cyan-300 border border-cyan-500/30">🔒 Enc Backup</button>
+        <button id="btnChangePin" type="button" class="px-2.5 py-1 text-[11px] font-mono-tech rounded-full bg-zinc-950 text-amber-300 border border-amber-500/30">🛡️ Set PIN</button>
         <label for="restoreBackupInput" class="cursor-pointer px-2.5 py-1 text-[11px] font-mono-tech rounded-full bg-zinc-950 text-amber-300 border border-amber-500/30">📂 Restore</label>
         <input id="restoreBackupInput" type="file" accept=".json" class="hidden" />
         <button id="btnExportNotes" type="button" class="px-2.5 py-1 text-[11px] font-mono-tech rounded-full bg-zinc-950 text-zinc-300 border border-zinc-700">💾 Notes</button>
@@ -228,6 +240,10 @@
           <input id="apiKeyInput" type="password" autocomplete="new-password" data-lpignore="true" spellcheck="false" class="flex-1 min-w-[140px] rounded-full bg-zinc-950 border border-zinc-700 focus:border-cyan-400 focus:outline-none px-3.5 py-1.5 text-base sm:text-xs text-white" placeholder="Paste AIza... key here" />
           <button id="btnSaveKey" type="button" class="px-3.5 py-1.5 rounded-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-mono-tech font-bold">Save &amp; Test</button>
           <button id="btnClearKey" type="button" class="px-3 py-1.5 rounded-full bg-zinc-900 text-zinc-300 text-xs font-mono-tech border border-zinc-700">Clear</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 pt-1.5 border-t border-white/10">
+          <input id="proxyUrlInput" type="url" autocomplete="off" spellcheck="false" class="flex-1 min-w-0 w-full rounded-full bg-zinc-950 border border-zinc-800 focus:border-emerald-400 focus:outline-none px-3.5 py-1.5 text-base sm:text-xs text-white" placeholder="Optional Proxy URL (e.g. https://...vercel.app/api/chat)" />
+          <button id="btnSaveProxy" type="button" class="px-3 py-1.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-mono-tech font-bold shrink-0">Save Proxy</button>
         </div>
       </div>
 
@@ -319,7 +335,7 @@
       <!-- GitHub Self-Update Box (Simple) -->
       <div id="githubUpdateBox" class="hidden p-3 rounded-2xl bg-black/70 border border-emerald-500/25 flex flex-col gap-2">
         <div class="flex items-center justify-between">
-          <span class="font-mono-tech text-xs text-emerald-300">🔄 GitHub Update <span id="ghVersionBadge" class="text-[10px] text-emerald-300 font-bold">v2.1.0</span></span>
+          <span class="font-mono-tech text-xs text-emerald-300">🔄 GitHub Update <span id="ghVersionBadge" class="text-[10px] text-emerald-300 font-bold">v2.2.0</span></span>
           <button id="btnCloseGithub" type="button" class="text-xs text-zinc-400 hover:text-white">✕</button>
         </div>
         <div class="flex flex-wrap sm:flex-nowrap gap-1.5 min-w-0">
@@ -501,34 +517,224 @@
   </div>
 
   <script>
-    // --- 4-Digit PIN Lock (1947) ---
-    const FIXED_PIN = '1947';
+    // --- MANTRA-Grade Crypto Core (PBKDF2-SHA256 + AES-256-GCM + Recovery Key + Live Lockout) ---
+    const SAARATHI_SEC_KEY = 'saarathi_sec_v1';
+    const SAARATHI_PBKDF2_ITERS = 210000;
+    const FIXED_PIN = '1947'; // Backward-compatible default until user sets a custom PIN
     const pinLockScreen = document.getElementById('pinLockScreen');
     const pinInput = document.getElementById('pinInput');
     const pinError = document.getElementById('pinError');
+    const pinLockTimer = document.getElementById('pinLockTimer');
     const btnUnlockApp = document.getElementById('btnUnlockApp');
     const btnLockApp = document.getElementById('btnLockApp');
+    const btnShowRecovery = document.getElementById('btnShowRecovery');
+    const pinRecoveryBox = document.getElementById('pinRecoveryBox');
+    const recoveryKeyInput = document.getElementById('recoveryKeyInput');
+    const btnVerifyRecovery = document.getElementById('btnVerifyRecovery');
+    const btnBackToPin = document.getElementById('btnBackToPin');
+    let lockTimerInterval = null;
+    let pinBusy = false;
 
-    function tryUnlock() {
-      if (pinInput.value.trim() === FIXED_PIN) {
-        pinError.classList.add('hidden');
+    const secEnc = new TextEncoder();
+    const secDec = new TextDecoder();
+    const secBytes = n => crypto.getRandomValues(new Uint8Array(n));
+    const secB64 = u8 => btoa(String.fromCharCode(...u8));
+    const secUnb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+    function loadSecRecord() {
+      try { const r = JSON.parse(localStorage.getItem(SAARATHI_SEC_KEY) || 'null'); return r && typeof r === 'object' ? r : null; }
+      catch (_) { return null; }
+    }
+    function saveSecRecord(rec) {
+      try { localStorage.setItem(SAARATHI_SEC_KEY, JSON.stringify(rec)); } catch (_) {}
+    }
+    async function pbkdf2Hash(secret, saltU8, iterations = SAARATHI_PBKDF2_ITERS) {
+      const key = await crypto.subtle.importKey('raw', secEnc.encode(secret), 'PBKDF2', false, ['deriveBits']);
+      const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: saltU8, iterations, hash: 'SHA-256' }, key, 256);
+      return secB64(new Uint8Array(bits));
+    }
+    async function verifySecretHash(secret, saltB64, expectedB64) {
+      const actual = await pbkdf2Hash(secret, secUnb64(saltB64));
+      const a = secEnc.encode(actual), b = secEnc.encode(expectedB64);
+      if (a.length !== b.length) return false;
+      let diff = 0;
+      for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+      return diff === 0;
+    }
+    function generateRecoveryKey() {
+      const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const raw = secBytes(16);
+      return Array.from(raw, x => alphabet[x % alphabet.length]).join('').match(/.{1,4}/g).join('-');
+    }
+    async function encryptJsonPayload(obj, passphrase) {
+      const salt = secBytes(16);
+      const iv = secBytes(12);
+      const baseKey = await crypto.subtle.importKey('raw', secEnc.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+      const aesKey = await crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt, iterations: SAARATHI_PBKDF2_ITERS, hash: 'SHA-256' },
+        baseKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt']
+      );
+      const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, secEnc.encode(JSON.stringify(obj)));
+      return { format: 'saarathi-enc-v2', cipher: 'AES-256-GCM', kdf: 'PBKDF2-SHA256', iterations: SAARATHI_PBKDF2_ITERS, salt: secB64(salt), iv: secB64(iv), data: secB64(new Uint8Array(ct)), exportedAt: new Date().toISOString() };
+    }
+    async function decryptJsonPayload(envelope, passphrase) {
+      const salt = secUnb64(envelope.salt);
+      const iv = secUnb64(envelope.iv);
+      const ct = secUnb64(envelope.data);
+      const baseKey = await crypto.subtle.importKey('raw', secEnc.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+      const aesKey = await crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt, iterations: envelope.iterations || SAARATHI_PBKDF2_ITERS, hash: 'SHA-256' },
+        baseKey, { name: 'AES-GCM', length: 256 }, false, ['decrypt']
+      );
+      const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, aesKey, ct);
+      return JSON.parse(secDec.decode(pt));
+    }
+    function startLockCountdown(untilMs) {
+      if (lockTimerInterval) clearInterval(lockTimerInterval);
+      const tick = () => {
+        const rem = Math.max(0, untilMs - Date.now());
+        if (rem <= 0) {
+          clearInterval(lockTimerInterval); lockTimerInterval = null;
+          pinLockTimer.classList.add('hidden');
+          btnUnlockApp.disabled = false;
+          return;
+        }
+        pinLockTimer.classList.remove('hidden');
+        pinLockTimer.textContent = `LOCKED: Try again in ${Math.ceil(rem / 1000)}s`;
+        btnUnlockApp.disabled = true;
+      };
+      tick();
+      lockTimerInterval = setInterval(tick, 1000);
+    }
+    function showPinError(msg) {
+      pinError.textContent = msg;
+      pinError.classList.remove('hidden');
+    }
+    async function setupCustomPinFlow() {
+      const newPin = (prompt('Enter new 4-digit PIN (e.g. 2580):') || '').trim();
+      if (!/^\d{4}$/.test(newPin)) { alert('PIN must be exactly 4 digits.'); return false; }
+      const confirmPin = (prompt('Confirm new 4-digit PIN:') || '').trim();
+      if (newPin !== confirmPin) { alert('PINs do not match.'); return false; }
+      if (!window.crypto?.subtle) { alert('Web Crypto requires HTTPS.'); return false; }
+      const pinSalt = secBytes(16), recSalt = secBytes(16);
+      const rKey = generateRecoveryKey();
+      const rec = {
+        pinSalt: secB64(pinSalt),
+        pinHash: await pbkdf2Hash(newPin, pinSalt),
+        recoverySalt: secB64(recSalt),
+        recoveryHash: await pbkdf2Hash(rKey.replace(/-/g, ''), recSalt),
+        failedAttempts: 0, lockUntil: 0, lockLevel: 0
+      };
+      saveSecRecord(rec);
+      try { if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(rKey); } catch (_) {}
+      alert(`✅ Custom PIN saved (PBKDF2 protected)!
+
+SAVE YOUR RECOVERY KEY (copied if allowed):
+${rKey}
+
+Keep it private — you need it if you forget your PIN.`);
+      return true;
+    }
+
+    async function tryUnlock() {
+      if (pinBusy) return;
+      const val = pinInput.value.trim();
+      if (val.length !== 4) return;
+      const rec = loadSecRecord();
+      if (rec && (rec.lockUntil || 0) > Date.now()) {
+        startLockCountdown(rec.lockUntil);
         pinInput.value = '';
-        pinLockScreen.classList.add('hidden');
-      } else {
-        pinError.classList.remove('hidden');
-        pinInput.value = '';
-        pinInput.focus();
+        return;
+      }
+      pinBusy = true;
+      try {
+        let ok = false;
+        if (rec && rec.pinHash && rec.pinSalt && window.crypto?.subtle) {
+          ok = await verifySecretHash(val, rec.pinSalt, rec.pinHash);
+        } else {
+          ok = (val === FIXED_PIN);
+        }
+        if (ok) {
+          if (rec) { rec.failedAttempts = 0; rec.lockUntil = 0; saveSecRecord(rec); }
+          pinError.classList.add('hidden');
+          pinLockTimer.classList.add('hidden');
+          pinInput.value = '';
+          pinLockScreen.classList.add('hidden');
+        } else {
+          const nextRec = rec || { failedAttempts: 0, lockUntil: 0, lockLevel: 0 };
+          nextRec.failedAttempts = (nextRec.failedAttempts || 0) + 1;
+          if (nextRec.failedAttempts >= 5) {
+            nextRec.failedAttempts = 0;
+            nextRec.lockLevel = (nextRec.lockLevel || 0) + 1;
+            const delay = Math.min(300000, nextRec.lockLevel * 60000);
+            nextRec.lockUntil = Date.now() + delay;
+            saveSecRecord(nextRec);
+            showPinError(`5 wrong attempts. Locked for ${Math.ceil(delay / 60000)} min.`);
+            startLockCountdown(nextRec.lockUntil);
+          } else {
+            saveSecRecord(nextRec);
+            showPinError(`INCORRECT PIN. ${5 - nextRec.failedAttempts} attempts left.`);
+          }
+          pinInput.value = '';
+          pinInput.focus();
+        }
+      } catch (_) {
+        showPinError('Unlock error. Try again.');
+      } finally {
+        pinBusy = false;
       }
     }
     btnUnlockApp.addEventListener('click', tryUnlock);
     pinInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') tryUnlock(); });
     pinInput.addEventListener('input', () => { if (pinInput.value.length === 4) tryUnlock(); });
+    btnShowRecovery?.addEventListener('click', () => {
+      const rec = loadSecRecord();
+      if (!rec || !rec.recoveryHash) {
+        showPinError('Default PIN is 1947. Set a custom PIN in Menu → More → Set PIN to enable Recovery Key.');
+        return;
+      }
+      pinRecoveryBox.classList.remove('hidden');
+      recoveryKeyInput.focus();
+    });
+    btnBackToPin?.addEventListener('click', () => {
+      pinRecoveryBox.classList.add('hidden');
+      pinInput.focus();
+    });
+    async function verifyRecoveryAndReset() {
+      const rec = loadSecRecord();
+      if (!rec || !rec.recoveryHash) return;
+      const rawKey = (recoveryKeyInput.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (rawKey.length !== 16) { showPinError('Recovery Key must be 16 characters.'); return; }
+      try {
+        const ok = await verifySecretHash(rawKey, rec.recoverySalt, rec.recoveryHash);
+        if (!ok) { showPinError('Recovery Key did not match.'); return; }
+        const changed = await setupCustomPinFlow();
+        if (changed) {
+          recoveryKeyInput.value = '';
+          pinRecoveryBox.classList.add('hidden');
+          pinError.classList.add('hidden');
+          pinLockTimer.classList.add('hidden');
+          pinLockScreen.classList.add('hidden');
+        }
+      } catch (_) {
+        showPinError('Recovery verification failed.');
+      }
+    }
+    btnVerifyRecovery?.addEventListener('click', verifyRecoveryAndReset);
+    recoveryKeyInput?.addEventListener('keydown', (e) => { if (e.key === 'Enter') verifyRecoveryAndReset(); });
     btnLockApp.addEventListener('click', () => {
       pinInput.value = '';
       pinError.classList.add('hidden');
+      pinRecoveryBox?.classList.add('hidden');
       pinLockScreen.classList.remove('hidden');
+      const rec = loadSecRecord();
+      if (rec && (rec.lockUntil || 0) > Date.now()) startLockCountdown(rec.lockUntil);
       pinInput.focus();
     });
+    {
+      const initRec = loadSecRecord();
+      if (initRec && (initRec.lockUntil || 0) > Date.now()) startLockCountdown(initRec.lockUntil);
+    }
 
     if (window.pdfjsLib) {
       pdfjsLib.GlobalWorkerOptions.workerSrc =
@@ -575,7 +781,7 @@
       mediaInfo: null,
       lastUserPrompt: '',
       reminderTimerId: null,
-      appVersion: '2.1.0',
+      appVersion: '2.2.0',
       ghRepo: '',
       ghBranch: 'main',
       ghPath: 'index.html',
@@ -1842,7 +2048,7 @@
         }
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
-          await Promise.all(regs.map(r => r.update()));
+          await Promise.all(regs.map(r => r.unregister().catch(() => r.update())));
         }
       } catch (_) {}
 
@@ -2362,6 +2568,21 @@ ${liveHtml}`;
       if (state.webSearch) payload.tools = [{ google_search: {} }];
 
       try {
+        const proxyUrl = (localStorage.getItem('saarathi_proxy_url') || '').trim();
+        if (proxyUrl && !state.apiKey && parts.length === 1) {
+          const pCtrl = new AbortController();
+          const pTo = setTimeout(() => pCtrl.abort(), 50000);
+          try {
+            const pMsgs = [...recentHistory.map(h => ({ role: h.role === 'model' ? 'assistant' : 'user', content: h.parts[0].text })), { role: 'user', content: finalPrompt }].slice(-20);
+            const pRes = await fetch(proxyUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: pMsgs }), signal: pCtrl.signal });
+            const pData = await pRes.json().catch(() => ({}));
+            if (!pRes.ok || !pData.reply) throw new Error(pData.error || `Proxy HTTP ${pRes.status}`);
+            const reply = processControlTags(pData.reply);
+            const dt = ((performance.now() - t0) / 1000).toFixed(1);
+            addMessage('assistant', reply, [], { perfText: `🛡️ Proxy • ${dt}s` });
+            return;
+          } finally { clearTimeout(pTo); }
+        }
         const candidates = (state.webSearch
           ? [state.model, 'gemini-3.5-flash-lite', 'gemini-3.8-flash']
           : [state.model, 'gemini-3.5-flash-lite', 'gemini-3.8-flash']
@@ -2534,7 +2755,7 @@ ${liveHtml}`;
       const matchedSkill = state.customSkills.find(s => s.trigger && lower.includes(s.trigger.toLowerCase()));
       const finalPrompt = matchedSkill ? `${matchedSkill.prompt} (User: "${q}")` : q;
       if (!navigator.onLine && state.engine === 'gemini' && answerOfflineFromDocs(finalPrompt)) return;
-      if (state.engine !== 'gemini' || state.apiKey) { askUnifiedAI(finalPrompt); return; }
+      if (state.engine !== 'gemini' || state.apiKey || localStorage.getItem('saarathi_proxy_url')) { askUnifiedAI(finalPrompt); return; }
 
       const docText = el.docInput.value.trim();
       if (!docText && !state.mediaInfo) { addMessage('assistant', i18n[state.lang].noDoc); return; }
@@ -2873,12 +3094,60 @@ ${liveHtml}`;
       showStatus('📦 Full Backup downloaded!');
     });
 
+    document.getElementById('btnChangePin')?.addEventListener('click', () => { setupCustomPinFlow(); });
+    {
+      const proxyInputEl = document.getElementById('proxyUrlInput');
+      const btnSaveProxyEl = document.getElementById('btnSaveProxy');
+      if (proxyInputEl) proxyInputEl.value = localStorage.getItem('saarathi_proxy_url') || '';
+      btnSaveProxyEl?.addEventListener('click', () => {
+        const u = (proxyInputEl?.value || '').trim();
+        if (u && !/^https:\/\//i.test(u)) { showStatus('Proxy URL must start with https://', 'error'); return; }
+        localStorage.setItem('saarathi_proxy_url', u);
+        if (u && !state.apiKey) el.aiModeBadge.textContent = 'PROXY';
+        showStatus(u ? '🛡️ Cloud Proxy URL saved!' : 'Proxy URL cleared.');
+      });
+      if ((localStorage.getItem('saarathi_proxy_url') || '').trim() && !state.apiKey) {
+        const b = document.getElementById('aiModeBadge');
+        if (b) b.textContent = 'PROXY';
+      }
+    }
+    document.getElementById('btnEncBackup')?.addEventListener('click', async () => {
+      if (!window.crypto?.subtle) { showStatus('Encrypted backup requires HTTPS.', 'error'); return; }
+      const pass = (prompt('Create backup passphrase (min 4 chars):') || '');
+      if (pass.length < 4) { showStatus('Passphrase must be at least 4 characters.', 'error'); return; }
+      const confirmPass = (prompt('Confirm backup passphrase:') || '');
+      if (pass !== confirmPass) { showStatus('Passphrases did not match.', 'error'); return; }
+      try {
+        const payload = {
+          version: state.appVersion, exportedAt: new Date().toISOString(),
+          sessions: state.sessions, memories: state.memories,
+          customSkills: state.customSkills, customWidgets: state.customWidgets,
+          docLibrary: state.docLibrary, ghRepo: state.ghRepo
+        };
+        const encEnv = await encryptJsonPayload(payload, pass);
+        const blob = new Blob([JSON.stringify(encEnv, null, 2)], { type: 'application/json;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `saarathi-enc-backup-${new Date().toISOString().slice(0,10)}.json`;
+        a.click();
+        showStatus('🔒 AES-256-GCM Encrypted Backup downloaded!');
+      } catch (err) {
+        showStatus(`Encrypt Error: ${err.message}`, 'error');
+      }
+    });
+
     el.restoreBackupInput.addEventListener('change', (e) => {
       const f = e.target.files[0]; if (!f) return;
       const r = new FileReader();
-      r.onload = (ev) => {
+      r.onload = async (ev) => {
         try {
-          const data = JSON.parse(ev.target.result);
+          let data = JSON.parse(ev.target.result);
+          if (data && data.format === 'saarathi-enc-v2') {
+            const pass = (prompt('Enter passphrase to decrypt this backup:') || '');
+            if (!pass) { showStatus('Restore cancelled.', 'error'); return; }
+            try { data = await decryptJsonPayload(data, pass); }
+            catch (_) { showStatus('Wrong passphrase or tampered backup file.', 'error'); return; }
+          }
           if (Array.isArray(data.sessions) && data.sessions.length > 0) {
             state.sessions = data.sessions;
             state.activeSessionId = state.sessions[0].id;
